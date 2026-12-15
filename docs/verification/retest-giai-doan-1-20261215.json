@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-15",
+  "time": "2026-12-15T03:18:10.748220+00:00",
+  "timezone": "Asia/Saigon",
+  "stage": 1,
+  "status": "PASS",
+  "acceptance": "Flutter Android app opens and shows Qu?t b?ng camera / T?o 3D t? ?nh; preserve user data",
+  "checks": [
+    {
+      "id": "S1-01",
+      "case": "Dart analyze lib/test/integration_test",
+      "status": "PASS",
+      "evidence": "local_data\\test_runs\\stage1_retest_20261215T031156Z\\analyze.log"
+    },
+    {
+      "id": "S1-02",
+      "case": "Flutter regression suite incl. home/gallery cancellation/camera denial/small screen large text",
+      "status": "PASS",
+      "testCount": 55,
+      "evidence": "local_data\\test_runs\\stage1_retest_20261215T031156Z\\flutter-tests.log"
+    },
+    {
+      "id": "S1-03",
+      "case": "Build current Android ARM64 debug APK",
+      "status": "PASS",
+      "evidence": "local_data\\test_runs\\stage1_retest_20261215T031156Z\\apk-build.log"
+    },
+    {
+      "id": "S1-04",
+      "case": "Backup and install-r; installed APK hash matches build",
+      "status": "PASS",
+      "evidence": "local_data\\test_runs\\stage1_retest_20261215T031156Z\\device\\result.json"
+    },
+    {
+      "id": "S1-05",
+      "case": "Two cold launches show home and both enabled primary buttons on TECNO",
+      "status": "PASS",
+      "evidence": "local_data\\test_runs\\stage1_retest_20261215T031156Z\\device\\result.json"
+    },
+    {
+      "id": "S1-06",
+      "case": "Visual inspection of both home screenshots",
+      "status": "PASS",
+      "evidence": "local_data\\test_runs\\stage1_retest_20261215T031156Z\\device\\second-0.png"
+    },
+    {
+      "id": "S1-07",
+      "case": "Preserve draft and original photo hashes across install and restart",
+      "status": "PASS",
+      "evidence": "local_data\\test_runs\\stage1_retest_20261215T031156Z\\device\\photos-after.json"
+    },
+    {
+      "id": "S1-08",
+      "case": "Android host uses Java/Groovy with no owned Kotlin source",
+      "status": "PASS",
+      "evidence": "android/app/src/main/java/com/example/object_3d_scanner/MainActivity.java"
+    }
+  ],
+  "flutterTests": 55,
+  "dartAnalyze": "No issues found",
+  "device": {
+    "model": "TECNO CM5",
+    "androidApi": 36,
+    "coldLaunchCount": 2,
+    "photoCount": 8,
+    "allPhotoHashesUnchanged": true,
+    "visualReviewPassed": true,
+    "backendStatusObserved": "offline",
+    "homeUsableWhileBackendOffline": true
+  },
+  "apk": {
+    "file": "local_data\\test_runs\\stage1_retest_20261215T031156Z\\device\\app-stage1-debug.apk",
+    "bytes": 124842500,
+    "sha256": "df1d697df0a50846c17087c2756ba038f07da942d1b4424955d94d55dda34389"
+  },
+  "backup": {
+    "file": "local_data\\test_runs\\stage1_retest_20261215T031156Z\\device\\app_flutter-before.tar",
+    "bytes": 177441792,
+    "sha256": "eb8cdbbe2dd9d459d961af24ed1b00c823f71301dbb011ccd2cdbb52f06ce58d",
+    "verified": true
+  },
+  "runDirectory": "local_data\\test_runs\\stage1_retest_20261215T031156Z",
+  "deviceReport": "local_data\\test_runs\\stage1_retest_20261215T031156Z\\device\\result.json",
+  "workflow": {
+    "test": true,
+    "productionErrorFound": false,
+    "productionFixRequired": false,
+    "retestAfterFixRequired": false,
+    "environmentBlock": "ADB initially had no connected device; user connected/unlocked TECNO before native tests",
+    "finalStatus": "PASS"
+  },
+  "limitations": [
+    "No real camera capture or gallery import was performed in this stage; UI/navigation error states covered by existing Flutter tests",
+    "Backend, reconstruction, Unity integration and 3D rendering are not accepted by this stage",
+    "Existing Kotlin toolchain warning is not owned Kotlin source and did not fail the build"
+  ],
+  "nextStage": "2",
+  "nextStageStarted": false
+}

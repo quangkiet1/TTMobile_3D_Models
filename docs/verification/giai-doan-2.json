@@ -1,0 +1,179 @@
+{
+  "date": "2026-12-10",
+  "dataset": {
+    "label": "PUBLIC TEST PHOTOS; NOT A USER SCAN",
+    "repository": "https://github.com/openMVG/ImageDataset_SceauxCastle",
+    "commit": "fde7f5faba555e3c54700477c304488613346a19",
+    "photographer": "Pierre MOULON, Copyright 2012 (see original Readme.txt)",
+    "photos": 11,
+    "precomputed_geometry_or_cameras_downloaded": false
+  },
+  "toolchain": {
+    "colmap": {
+      "version": "4.2.1",
+      "url": "https://github.com/colmap/colmap/releases/download/4.2.1/colmap-x64-windows-nocuda.zip",
+      "sha256": "c493d88cb4a43f21afba42cb55bf786e5434a0420e73db0ba1454c5d8b3686ae"
+    },
+    "openmvs": {
+      "version": "2.4.0",
+      "url": "https://github.com/cdcseacave/openMVS/releases/download/v2.4.0/OpenMVS_Windows_x64.zip",
+      "sha256": "0c31660c15c9ebc4c106873cf67564d9570d404aef7a6403451da1b6178b2167"
+    }
+  },
+  "configuration": {
+    "name": "demo_sceaux_cpu_02",
+    "max_side": 1280,
+    "threads": 2,
+    "dense_level": 1,
+    "dense_method": "patchmatch",
+    "min_registered_ratio": 0.8
+  },
+  "registered_images": 11,
+  "sparse_points": 5071,
+  "dense_points": 88615,
+  "original_full_run_seconds": 249.281,
+  "processing_seconds_including_export_retry": 263.452,
+  "timing_note": "Original full run plus measured corrected texturing/packing. Excludes installation, investigation, browser preview and unmeasured UV experiment. Final configuration was checked by rerunning only its changed export stages.",
+  "peak_sampled_step_tree_rss_MiB": 756.32,
+  "resource_note": "RSS process-tree samples at 0.25 s; not whole-system RAM or a hard limit. CPU reconstruction uses two configured threads; browser preview uses graphics hardware.",
+  "model": {
+    "file": "local_data/runs/demo_sceaux_cpu_02/model.glb",
+    "bytes": 6120976,
+    "sha256": "9dcb8459e691089d53ceb87245b7fc05bb82774ef8b27a3efbe61f58f2c93bf7",
+    "vertices": 56059,
+    "triangles": 99952,
+    "textured_primitives": 1,
+    "embedded_textures": {
+      "0": {
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "format": "PNG"
+      }
+    },
+    "mesh_local_bounds": [
+      [
+        -5.423480033874512,
+        -2.7415013313293457,
+        8.646036148071289
+      ],
+      [
+        4.155739784240723,
+        2.643465757369995,
+        12.667759895324707
+      ]
+    ],
+    "note": "Structural check only; visual quality and coverage require inspection."
+  },
+  "steps": [
+    {
+      "name": "01_features",
+      "seconds": 16.172,
+      "exit_code": 0,
+      "sampled_peak_tree_rss_MiB": 756.32,
+      "sampled_cpu_seconds": 28.219
+    },
+    {
+      "name": "02_matching",
+      "seconds": 27.953,
+      "exit_code": 0,
+      "sampled_peak_tree_rss_MiB": 96.04,
+      "sampled_cpu_seconds": 54.359
+    },
+    {
+      "name": "03_sparse",
+      "seconds": 8.188,
+      "exit_code": 0,
+      "sampled_peak_tree_rss_MiB": 86.38,
+      "sampled_cpu_seconds": 8.25
+    },
+    {
+      "name": "04_sparse_export",
+      "seconds": 0.531,
+      "exit_code": 0,
+      "sampled_peak_tree_rss_MiB": 56.22,
+      "sampled_cpu_seconds": 0.391
+    },
+    {
+      "name": "05_undistort",
+      "seconds": 0.812,
+      "exit_code": 0,
+      "sampled_peak_tree_rss_MiB": 140.26,
+      "sampled_cpu_seconds": 2.281
+    },
+    {
+      "name": "06_dense_camera_export",
+      "seconds": 0.547,
+      "exit_code": 0,
+      "sampled_peak_tree_rss_MiB": 56.34,
+      "sampled_cpu_seconds": 0.328
+    },
+    {
+      "name": "07_import_mvs",
+      "seconds": 0.328,
+      "exit_code": 0,
+      "sampled_peak_tree_rss_MiB": 2.37,
+      "sampled_cpu_seconds": 0.0
+    },
+    {
+      "name": "08_dense_cpu",
+      "seconds": 161.594,
+      "exit_code": 0,
+      "sampled_peak_tree_rss_MiB": 126.67,
+      "sampled_cpu_seconds": 310.609
+    },
+    {
+      "name": "09_mesh",
+      "seconds": 11.125,
+      "exit_code": 0,
+      "sampled_peak_tree_rss_MiB": 197.44,
+      "sampled_cpu_seconds": 15.531
+    },
+    {
+      "name": "10_texture_glb",
+      "seconds": 18.235,
+      "exit_code": 0,
+      "sampled_peak_tree_rss_MiB": 186.23,
+      "sampled_cpu_seconds": 31.719
+    },
+    {
+      "name": "11_embed_textures",
+      "seconds": 0.547,
+      "exit_code": 0,
+      "sampled_peak_tree_rss_MiB": 38.0,
+      "sampled_cpu_seconds": 0.156
+    },
+    {
+      "name": "12_texture_no_seams",
+      "seconds": 13.531,
+      "exit_code": 0,
+      "sampled_peak_tree_rss_MiB": 186.62,
+      "sampled_cpu_seconds": 24.234
+    },
+    {
+      "name": "13_embed_final",
+      "seconds": 0.64,
+      "exit_code": 0,
+      "sampled_peak_tree_rss_MiB": 41.2,
+      "sampled_cpu_seconds": 0.156
+    }
+  ],
+  "validation": {
+    "empty_images_rejected": true,
+    "duplicate_only_images_rejected": true,
+    "corrupt_jpeg_rejected": true,
+    "actual_textured_glb_accepted": true,
+    "truncated_glb_rejected": true,
+    "external_texture_glb_rejected": true,
+    "geometry_indices_uv_unchanged": true
+  },
+  "khronos": {
+    "numErrors": 0,
+    "numWarnings": 0,
+    "numInfos": 0,
+    "numHints": 0
+  },
+  "quality_review": "Observed in local model-viewer 4.4.0 on Edge: colored castle facade/roof visible after disabling seam leveling. Partial surface with ragged boundaries, holes and orange unobserved regions. Not watertight or full 360 degrees. Orientation is arbitrary. No small-object or user-photo quality claim.",
+  "correction": "Default seam leveling produced black face interiors in this run. Disabled global/local seam leveling and re-exported the same mesh; UV-flip hypothesis was rejected and removed. Geometry/index/UV binary equality verified."
+}

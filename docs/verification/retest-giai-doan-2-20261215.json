@@ -1,0 +1,1208 @@
+{
+  "date": "2026-12-15",
+  "time": "2026-12-15T03:34:46.301789+00:00",
+  "timezone": "Asia/Saigon",
+  "stage": 2,
+  "status": "FAIL",
+  "accepted": false,
+  "softwareStatus": "PASS",
+  "userObjectStatus": "FAIL_AT_SFM",
+  "checks": [
+    {
+      "id": "S2-01",
+      "check": "Eight input hashes match stage 1 phone backup and remain unchanged",
+      "status": "PASS"
+    },
+    {
+      "id": "S2-02",
+      "check": "Original eight phone photo hashes checked again after reconstruction tests",
+      "status": "PASS"
+    },
+    {
+      "id": "S2-03",
+      "check": "Native DLL environment fixed and real COLMAP/OpenMVS executes",
+      "status": "PASS"
+    },
+    {
+      "id": "S2-04",
+      "check": "Calibrating EXIF retained; COLMAP now recognises prior focal length",
+      "status": "PASS"
+    },
+    {
+      "id": "S2-05",
+      "check": "Python regressions after fixes",
+      "status": "PASS",
+      "testCount": 75,
+      "groups": {
+        "backend": 45,
+        "photogrammetry": 20,
+        "dev": 10
+      }
+    },
+    {
+      "id": "S2-06",
+      "check": "Independent existing public control: new GLB through full COLMAP/OpenMVS pipeline",
+      "status": "PASS",
+      "isUserObjectResult": false
+    },
+    {
+      "id": "S2-07",
+      "check": "One coherent camera model for current user object",
+      "status": "FAIL",
+      "largestRegisteredModel": 4,
+      "required": 7,
+      "warning": "Global model contains only 3 sparse points; not an acceptable object reconstruction."
+    },
+    {
+      "id": "S2-08",
+      "check": "User-object dense/mesh/texture/GLB and recognisable shape/colour",
+      "status": "NOT_RUN",
+      "reason": "No eligible object camera model; do not publish a replacement model"
+    }
+  ],
+  "sourceImageCount": 8,
+  "manualImageLimit": 9,
+  "inputRun": "local_data\\test_runs\\stage2_retest_20261215T032122Z",
+  "localOriginalHashesUnchanged": true,
+  "phoneOriginalHashesUnchanged": true,
+  "newCapturesRequested": false,
+  "newUserPhotosOrVideoUsed": false,
+  "minRegisteredThresholdLowered": false,
+  "userModel": null,
+  "publicModelSubstitutedForUser": false,
+  "nativeLoader": {
+    "oldPathChars": 44978,
+    "restrictedPathChars": 2373,
+    "restrictedExit": 0,
+    "outputBytes": 3623
+  },
+  "fixes": [
+    {
+      "file": "tools/photogrammetry/probe.py",
+      "problem": "Unrelated portable Unity DLL directories bloated PATH and prevented native COLMAP startup",
+      "verified": "Restrict to pinned COLMAP/OpenMVS; native help and full public pipeline succeed"
+    },
+    {
+      "file": "tools/photogrammetry/support.py",
+      "problem": "Resize dropped camera EXIF; COLMAP guessed focal length",
+      "verified": "Allowlisted camera metadata preserved; GPS/time removed; native prior_focal_length changes 0 to 1; camera sharing respects metadata"
+    }
+  ],
+  "runs": [
+    {
+      "run": "local_data\\test_runs\\stage2_retest_20261215T032122Z\\loader_fixed_1280",
+      "status": "failed",
+      "seconds": 12.407,
+      "sampledPeakTreeRssMiB": 752.61,
+      "largestRegisteredModel": 0,
+      "requiredRegistered": 7,
+      "gatePassed": false,
+      "isolatedPhotos": [
+        1
+      ],
+      "models": [],
+      "pairMatrix": [
+        {
+          "photos": [
+            1,
+            2
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            3
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            4
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            3
+          ],
+          "inliers": 55
+        },
+        {
+          "photos": [
+            2,
+            4
+          ],
+          "inliers": 57
+        },
+        {
+          "photos": [
+            2,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            4
+          ],
+          "inliers": 20
+        },
+        {
+          "photos": [
+            3,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            5,
+            6
+          ],
+          "inliers": 95
+        },
+        {
+          "photos": [
+            5,
+            7
+          ],
+          "inliers": 37
+        },
+        {
+          "photos": [
+            5,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            6,
+            7
+          ],
+          "inliers": 47
+        },
+        {
+          "photos": [
+            6,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            7,
+            8
+          ],
+          "inliers": 19
+        }
+      ],
+      "cameras": [
+        {
+          "width": 960,
+          "height": 1280,
+          "parameters": [
+            1536.0,
+            480.0,
+            640.0,
+            0.0
+          ],
+          "priorFocalLength": 0
+        }
+      ],
+      "features": [
+        {
+          "photo": 1,
+          "keypoints": 1628
+        },
+        {
+          "photo": 2,
+          "keypoints": 2471
+        },
+        {
+          "photo": 3,
+          "keypoints": 2064
+        },
+        {
+          "photo": 4,
+          "keypoints": 2296
+        },
+        {
+          "photo": 5,
+          "keypoints": 1366
+        },
+        {
+          "photo": 6,
+          "keypoints": 1369
+        },
+        {
+          "photo": 7,
+          "keypoints": 1711
+        },
+        {
+          "photo": 8,
+          "keypoints": 525
+        }
+      ],
+      "userGlbCreated": false
+    },
+    {
+      "run": "local_data\\test_runs\\stage2_retest_20261215T032122Z\\calibration_fixed_1280",
+      "status": "failed",
+      "seconds": 12.516,
+      "sampledPeakTreeRssMiB": 753.0,
+      "largestRegisteredModel": 0,
+      "requiredRegistered": 7,
+      "gatePassed": false,
+      "isolatedPhotos": [
+        1
+      ],
+      "models": [],
+      "pairMatrix": [
+        {
+          "photos": [
+            1,
+            2
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            3
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            4
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            3
+          ],
+          "inliers": 61
+        },
+        {
+          "photos": [
+            2,
+            4
+          ],
+          "inliers": 56
+        },
+        {
+          "photos": [
+            2,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            4
+          ],
+          "inliers": 20
+        },
+        {
+          "photos": [
+            3,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            5,
+            6
+          ],
+          "inliers": 111
+        },
+        {
+          "photos": [
+            5,
+            7
+          ],
+          "inliers": 45
+        },
+        {
+          "photos": [
+            5,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            6,
+            7
+          ],
+          "inliers": 55
+        },
+        {
+          "photos": [
+            6,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            7,
+            8
+          ],
+          "inliers": 23
+        }
+      ],
+      "cameras": [
+        {
+          "width": 960,
+          "height": 1280,
+          "parameters": [
+            850.4737693552114,
+            480.0,
+            640.0,
+            0.0
+          ],
+          "priorFocalLength": 1
+        }
+      ],
+      "features": [
+        {
+          "photo": 1,
+          "keypoints": 1628
+        },
+        {
+          "photo": 2,
+          "keypoints": 2471
+        },
+        {
+          "photo": 3,
+          "keypoints": 2064
+        },
+        {
+          "photo": 4,
+          "keypoints": 2296
+        },
+        {
+          "photo": 5,
+          "keypoints": 1366
+        },
+        {
+          "photo": 6,
+          "keypoints": 1369
+        },
+        {
+          "photo": 7,
+          "keypoints": 1711
+        },
+        {
+          "photo": 8,
+          "keypoints": 525
+        }
+      ],
+      "userGlbCreated": false
+    },
+    {
+      "run": "local_data\\test_runs\\stage2_retest_20261215T032122Z\\detail_calibrated_1600",
+      "status": "insufficient_registration",
+      "seconds": 23.469,
+      "sampledPeakTreeRssMiB": 933.13,
+      "largestRegisteredModel": 3,
+      "requiredRegistered": 7,
+      "gatePassed": false,
+      "isolatedPhotos": [
+        1
+      ],
+      "models": [
+        {
+          "photos": [
+            5,
+            6,
+            7
+          ],
+          "cameras": 3,
+          "sparsePoints": 87,
+          "meanReprojectionErrorPx": 0.7777838231479958
+        },
+        {
+          "photos": [
+            2,
+            3,
+            4
+          ],
+          "cameras": 3,
+          "sparsePoints": 63,
+          "meanReprojectionErrorPx": 0.9687655785075581
+        }
+      ],
+      "pairMatrix": [
+        {
+          "photos": [
+            1,
+            2
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            3
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            4
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            3
+          ],
+          "inliers": 280
+        },
+        {
+          "photos": [
+            2,
+            4
+          ],
+          "inliers": 233
+        },
+        {
+          "photos": [
+            2,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            4
+          ],
+          "inliers": 104
+        },
+        {
+          "photos": [
+            3,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            5,
+            6
+          ],
+          "inliers": 203
+        },
+        {
+          "photos": [
+            5,
+            7
+          ],
+          "inliers": 140
+        },
+        {
+          "photos": [
+            5,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            6,
+            7
+          ],
+          "inliers": 147
+        },
+        {
+          "photos": [
+            6,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            7,
+            8
+          ],
+          "inliers": 102
+        }
+      ],
+      "cameras": [
+        {
+          "width": 1200,
+          "height": 1600,
+          "parameters": [
+            1063.0922116940142,
+            600.0,
+            800.0,
+            0.0
+          ],
+          "priorFocalLength": 1
+        }
+      ],
+      "features": [
+        {
+          "photo": 1,
+          "keypoints": 2577
+        },
+        {
+          "photo": 2,
+          "keypoints": 3494
+        },
+        {
+          "photo": 3,
+          "keypoints": 3023
+        },
+        {
+          "photo": 4,
+          "keypoints": 3388
+        },
+        {
+          "photo": 5,
+          "keypoints": 2006
+        },
+        {
+          "photo": 6,
+          "keypoints": 2014
+        },
+        {
+          "photo": 7,
+          "keypoints": 2378
+        },
+        {
+          "photo": 8,
+          "keypoints": 812
+        }
+      ],
+      "userGlbCreated": false
+    },
+    {
+      "run": "local_data\\test_runs\\stage2_retest_20261215T032122Z\\foreground_calibrated_2048",
+      "status": "failed",
+      "seconds": 34.735,
+      "sampledPeakTreeRssMiB": 1511.77,
+      "largestRegisteredModel": 0,
+      "requiredRegistered": 7,
+      "gatePassed": false,
+      "isolatedPhotos": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        8
+      ],
+      "models": [],
+      "pairMatrix": [
+        {
+          "photos": [
+            1,
+            2
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            3
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            4
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            1,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            3
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            4
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            2,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            4
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            3,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            5
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            6
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            4,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            5,
+            6
+          ],
+          "inliers": 36
+        },
+        {
+          "photos": [
+            5,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            5,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            6,
+            7
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            6,
+            8
+          ],
+          "inliers": 0
+        },
+        {
+          "photos": [
+            7,
+            8
+          ],
+          "inliers": 0
+        }
+      ],
+      "cameras": [
+        {
+          "width": 1536,
+          "height": 2048,
+          "parameters": [
+            1360.7580309683383,
+            768.0,
+            1024.0,
+            0.0
+          ],
+          "priorFocalLength": 1
+        }
+      ],
+      "features": [
+        {
+          "photo": 1,
+          "keypoints": 1856
+        },
+        {
+          "photo": 2,
+          "keypoints": 1603
+        },
+        {
+          "photo": 3,
+          "keypoints": 1689
+        },
+        {
+          "photo": 4,
+          "keypoints": 1464
+        },
+        {
+          "photo": 5,
+          "keypoints": 1077
+        },
+        {
+          "photo": 6,
+          "keypoints": 1206
+        },
+        {
+          "photo": 7,
+          "keypoints": 639
+        },
+        {
+          "photo": 8,
+          "keypoints": 450
+        }
+      ],
+      "userGlbCreated": false
+    }
+  ],
+  "pythonTests": {
+    "backend": 45,
+    "photogrammetry": 20,
+    "dev": 10
+  },
+  "totalPythonTests": 75,
+  "publicControl": {
+    "run": "local_data\\test_runs\\stage2_retest_20261215T032122Z\\public_control_9_after_fixes",
+    "isUserObjectResult": false,
+    "status": "completed",
+    "images": 9,
+    "registeredImages": 9,
+    "sparsePoints": 4596,
+    "seconds": 189.532,
+    "sampledPeakTreeRssMiB": 756.47,
+    "model": {
+      "file": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_retest_20261215T032122Z\\public_control_9_after_fixes\\model.glb",
+      "bytes": 5342296,
+      "sha256": "31b5f6a1318dbe647b4a2883796358b7bbea8a90a098f95723dec07665b387b2",
+      "vertices": 55200,
+      "triangles": 99936,
+      "textured_primitives": 1,
+      "embedded_textures": {
+        "0": {
+          "dimensions": [
+            2048,
+            2048
+          ],
+          "format": "PNG"
+        }
+      },
+      "mesh_local_bounds": [
+        [
+          -5.42063570022583,
+          -2.638723611831665,
+          3.0529978275299072
+        ],
+        [
+          3.705657720565796,
+          2.583935022354126,
+          11.90815544128418
+        ]
+      ],
+      "note": "Structural check only; visual quality and coverage require inspection."
+    },
+    "khronosErrors": 0,
+    "khronosWarnings": 0,
+    "visualQualityReviewed": false
+  },
+  "sourceFrameMapping": "Prepared filename 0000.jpg means original photo 1; numeric image_id is not capture order",
+  "maskLimitations": "Reused manually approximated object polygons with margin; can retain hand/reflections/background; not segmentation ground truth",
+  "nextStageRetestStarted": false,
+  "supplementaryLearnedDiagnostic": "docs/verification/stage2-learned-20261215.json"
+}

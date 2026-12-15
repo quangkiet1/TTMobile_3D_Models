@@ -1,0 +1,111 @@
+{
+  "date": "2026-12-12",
+  "started": "2026-12-11",
+  "timezone": "Asia/Saigon",
+  "stage": 7,
+  "automated": {
+    "flutter_analyze": "No issues found",
+    "flutter_analyze_seconds": 58.2,
+    "flutter_tests_passed": 34,
+    "flutter_test_seconds_approx": 9,
+    "backend_unchanged": true,
+    "backend_tests_rerun_in_stage7": false
+  },
+  "device": {
+    "model": "TECNO CM5",
+    "android": 16,
+    "api": 36,
+    "normal_app": true,
+    "installed_apk_sha256_matches_build": true,
+    "history_reopened_after_process_restart": true,
+    "completed_and_failed_history": true,
+    "model_ready_with_backend_stopped": true,
+    "backend_8001_connectable": false,
+    "one_finger_drag_verified": true,
+    "toolbar_rotate_zoom_reset_verified": true,
+    "orientation_toggle_reframes_model": true,
+    "orientation_persisted": true,
+    "pinch_two_fingers_physically_tested": false,
+    "temporary_stay_awake_setting_restored": true
+  },
+  "success": {
+    "request_id": "4d29488b-c8ba-4d65-950e-eb293a06a1ac",
+    "scan_id": "7d15e6e7-3f3a-48d2-8bec-c781be3955f6",
+    "name": "Sceaux Castle - anh cong khai kiem tra",
+    "created_at": "2026-12-11T07:40:18.367537Z",
+    "finished_at": "2026-12-11T07:44:57.188313Z",
+    "is_test_data": true,
+    "input": "11 original public Sceaux photographs; newly reconstructed in stage 6",
+    "model_bytes": 6256348,
+    "model_sha256": "4dcf10ff1b90b7b0d24520b399f202d88554988181cd33683c4463ad19ba47bc",
+    "triangles": 99932
+  },
+  "failure": {
+    "request_id": "1861ce51-20df-45fc-b73b-6877ae701cd0",
+    "scan_id": "69ec1d24-df5c-4ab6-9079-fa54749c2a33",
+    "name": "Kiem tra that bai - anh phang",
+    "input": "8 generated distinct solid-color PNGs, 640x480, uploaded through normal app",
+    "status": "failed",
+    "model": null,
+    "error": "Pipeline dựng 3D thất bại. Xem pipeline.log và work/report.json trong thư mục phiên trên máy chủ.",
+    "pipeline_seconds": 4.594,
+    "failed_step": "03_sparse",
+    "reason": "No images with matches; failed to create any sparse model"
+  },
+  "camera_telemetry": {
+    "initial_radius": 26.073807305133244,
+    "zoom_in_radius": 20.859045844106596,
+    "zoom_out_radius": 26.073807305133244,
+    "rotate_button_theta": 0.392699,
+    "drag_theta_approx": -1.9765750139911866,
+    "reset_theta": 0
+  },
+  "cleanup": {
+    "draft_hashes_matched_exactly_generated_negative_fixtures": true,
+    "only_generated_test_copies_cleared_via_ui": true,
+    "draft_count_after": 0,
+    "current_closed": true,
+    "history_count_after": 2,
+    "public_test_album_retained": "Object3DScanner_Negative_20261211"
+  },
+  "apk": {
+    "path": "build/app/outputs/flutter-apk/app-debug.apk",
+    "entrypoint": "lib/main.dart",
+    "mode": "debug",
+    "abi": "arm64-v8a",
+    "bytes": 123637099,
+    "sha256": "9024aee3cc81950c1767c174d8c305f13ff515c652122755b6ce9214a56cfaab",
+    "build_seconds": 27.2
+  },
+  "backup": {
+    "final_path": "local_data/device_backups/20261212T152658623052Z/app_flutter.tar",
+    "final_bytes": 125667328,
+    "final_verified": true,
+    "path": "local_data/device_backups/20261212T151609766413Z/app_flutter.tar",
+    "bytes": 125691904,
+    "verified": true,
+    "stage6_lost_camera_photos_recovered": 0
+  },
+  "local_evidence": [
+    "build/stage7/both_history_dec12.png",
+    "build/stage7/failed_detail_dec12.png",
+    "build/stage7/success_detail_dec12.png",
+    "build/stage7/offline_ready_dec12.png",
+    "build/stage7/rotated_zoomed_dec12.png",
+    "build/stage7/upright_reset_dec12.png",
+    "build/stage7/camera_events_dec12.log",
+    "build/stage7/cleanup_verified_draft.json",
+    "build/stage7/negative_manifest.json",
+    "build/stage7/cleared_test_draft.png",
+    "local_data/backend/scans/69ec1d24-df5c-4ab6-9079-fa54749c2a33/work/report.json"
+  ],
+  "not_claimed": [
+    "Release APK validation",
+    "End-to-end quality with user object photos",
+    "Closed 360 degree mesh",
+    "Multi-touch pinch physical test",
+    "Very large models or hundreds of history entries",
+    "Recovery of 8 camera photos lost in stage 6",
+    "Completion of stage 8"
+  ]
+}

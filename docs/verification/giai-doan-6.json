@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-11",
+  "timezone": "Asia/Saigon",
+  "stage": 6,
+  "automated": {
+    "flutter_analyze": "No issues found",
+    "flutter_tests_passed": 26,
+    "backend_tests_passed": 25,
+    "backend_test_seconds": 11.89,
+    "backend_warnings_final_run": 0,
+    "pip_check": "No broken requirements found"
+  },
+  "transport": {
+    "client": "Dio 5.11.1",
+    "lan_health_from_phone": true,
+    "lan_upload_received": 11,
+    "normal_app_usb_health_and_worker": true,
+    "idempotency_key": "4d29488b-c8ba-4d65-950e-eb293a06a1ac",
+    "lookup_recovers_without_second_post": true
+  },
+  "device": {
+    "model": "TECNO CM5",
+    "android": 16,
+    "api": 36,
+    "integration_recovery_and_download_passed": true,
+    "scan_id": "7d15e6e7-3f3a-48d2-8bec-c781be3955f6",
+    "states_in_recovery_run": [
+      "paused:null",
+      "checking:null",
+      "ready:validating_model",
+      "downloading:validating_model",
+      "completed:validating_model"
+    ],
+    "recovery_run_upload_progress": 0.0,
+    "recovery_run_note": "Initial LAN upload was accepted, polling then lost connection. Recovery used the same request UUID, did not upload again, and downloaded the same freshly reconstructed model.",
+    "reloaded_controller_revalidates_cache": true,
+    "normal_app_install_preserved_current_test_data": true,
+    "normal_app_cached_model_sha256_matches": true,
+    "normal_app_demo_label": "Sceaux Castle - anh cong khai kiem tra",
+    "temporary_stay_awake_setting_restored": true
+  },
+  "reconstruction": {
+    "input": "11 original public Sceaux Castle photographs",
+    "original_input_hashes_verified": true,
+    "registered_images": 11,
+    "pipeline_seconds": 277.297,
+    "model": {
+      "bytes": 6256348,
+      "sha256": "4dcf10ff1b90b7b0d24520b399f202d88554988181cd33683c4463ad19ba47bc",
+      "triangles": 99932
+    },
+    "khronos": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 0,
+      "numHints": 0,
+      "messages": [],
+      "truncated": false
+    }
+  },
+  "apk": {
+    "path": "build/app/outputs/flutter-apk/app-debug.apk",
+    "entrypoint": "lib/main.dart",
+    "mode": "debug",
+    "abi": "arm64-v8a",
+    "build_seconds": 54.5,
+    "bytes": 123574905,
+    "sha256": "af20a59980028a89b45d06d26540a7b29fb77590575994d84147f2a719243b12"
+  },
+  "data_incident": {
+    "occurred": true,
+    "cause": "Initial Flutter integration_test invoked without --no-uninstall; SDK default uninstalled the application at teardown.",
+    "camera_photos_in_original_draft": 8,
+    "original_photo_bytes_backed_up_before_test": false,
+    "only_original_manifest_was_saved": true,
+    "photos_recovered": 0,
+    "reported_to_user_during_work": true,
+    "mitigations": [
+      "All subsequent integration commands used --no-uninstall",
+      "Added backup-first device-check helper",
+      "Verified a full app documents tar backup after the incident; it does not contain the lost photos"
+    ]
+  },
+  "local_evidence": [
+    "build/stage6/device_proof.json",
+    "build/stage6/original_draft.json",
+    "build/stage6/normal_home.png",
+    "build/stage6/normal_completed.png",
+    "build/stage6/usb_connection.png",
+    "local_data/backend/scans/7d15e6e7-3f3a-48d2-8bec-c781be3955f6/work/report.json",
+    "local_data/device_backups/20261211T075130789232Z/app_flutter.tar"
+  ],
+  "not_claimed": [
+    "3D viewer or scan history (stage 7)",
+    "Quality reconstruction of user object photos",
+    "Controlled physical airplane-mode/3-hour timeout/150-photo stress tests",
+    "Recovery of the 8 deleted camera photos"
+  ]
+}

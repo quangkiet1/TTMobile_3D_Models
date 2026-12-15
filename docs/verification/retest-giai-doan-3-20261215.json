@@ -1,0 +1,364 @@
+{
+  "date": "2026-12-15",
+  "timezone": "Asia/Saigon",
+  "time": "2026-12-15T06:55:26.146888+00:00",
+  "stage": 3,
+  "status": "PASS_INDEPENDENT_PUBLIC_CONTROLS",
+  "accepted": true,
+  "stage2_user_object_passed": false,
+  "stage_order_exception_approved": true,
+  "scope": "TECNO CM5 Android 16/API 36; ARM64 debug; two different GLB files of the same public Sceaux subject",
+  "checks": [
+    {
+      "id": "S3-01",
+      "check": "Unity C# EditMode and verified Android export",
+      "status": "PASS"
+    },
+    {
+      "id": "S3-02",
+      "check": "Flutter APK contains ARM64 Unity/IL2CPP, one launcher, no bundled GLB",
+      "status": "PASS"
+    },
+    {
+      "id": "S3-03",
+      "check": "Installed final APK matches tested immutable artifact",
+      "status": "PASS"
+    },
+    {
+      "id": "S3-04",
+      "check": "Two distinct labelled public control GLBs load correct scan identities",
+      "status": "PASS"
+    },
+    {
+      "id": "S3-05",
+      "check": "Orbit, two-pointer zoom in/out and repeatable reset",
+      "status": "PASS"
+    },
+    {
+      "id": "S3-06",
+      "check": "Five reopen cycles preserve Flutter host and report READY",
+      "status": "PASS"
+    },
+    {
+      "id": "S3-07",
+      "check": "Home to launcher resumes the same Unity and host processes",
+      "status": "PASS"
+    },
+    {
+      "id": "S3-08",
+      "check": "Missing and corrupt test GLBs rejected and original restored",
+      "status": "PASS"
+    },
+    {
+      "id": "S3-09",
+      "check": "Original eight photos, draft and ten existing history files preserved",
+      "status": "PASS"
+    },
+    {
+      "id": "S3-10",
+      "check": "No fatal/error markers in final control and reopen logs",
+      "status": "PASS"
+    },
+    {
+      "id": "S3-11",
+      "check": "Software regression: 77 Python, 55 Flutter, analyze and 7 Java checks",
+      "status": "PASS"
+    },
+    {
+      "id": "S3-12",
+      "check": "Portrait/landscape texture and controls visually reviewed",
+      "status": "PASS"
+    },
+    {
+      "id": "S3-13",
+      "check": "Phone rotation preferences restored after test",
+      "status": "PASS"
+    }
+  ],
+  "technology": {
+    "flutter": "3.50.1",
+    "dart": "3.14.0",
+    "androidSource": "Java",
+    "gradleSource": "Groovy",
+    "ownKotlinFiles": [],
+    "backend": "Python/FastAPI",
+    "unity": "6000.3.26f1",
+    "gltfast": "6.14.1",
+    "testFrameworkRequested": "1.4.6",
+    "testFrameworkResolvedBuiltin": "1.6.0",
+    "hostAgp": "9.3.1",
+    "hostGradle": "9.5.0",
+    "ndk": "27.2.12479018",
+    "sdk": "36",
+    "java": "17",
+    "rendering": "OpenGLES3 / IL2CPP / ARM64"
+  },
+  "apk": {
+    "file": "local_data\\test_runs\\stage3_unity_20261215\\device_install_viewport\\app-stage1-debug.apk",
+    "bytes": 150500988,
+    "sha256": "5739bf389c01d80d528cff2d4a706f254609873ddb6e1a73522e35dd0bd9b23a"
+  },
+  "installedApkSha256": "5739bf389c01d80d528cff2d4a706f254609873ddb6e1a73522e35dd0bd9b23a",
+  "containsUnity": true,
+  "controls": [
+    {
+      "entry": {
+        "version": 1,
+        "requestId": "974f7e93-9120-44bf-8833-258a40ff1d09",
+        "scanId": "974f7e93-9120-44bf-8833-258a40ff1d09",
+        "name": "Đối chứng Sceaux A - GĐ3",
+        "baseUrl": "http://127.0.0.1:8001",
+        "createdAt": "2026-12-15T04:05:27.575194+00:00",
+        "updatedAt": "2026-12-15T04:05:27.575194+00:00",
+        "finishedAt": "2026-12-15T04:05:27.575194+00:00",
+        "imageCount": 9,
+        "source": "photos",
+        "status": "completed",
+        "error": null,
+        "errorCode": null,
+        "model": {
+          "bytes": 5416876,
+          "sha256": "e86466c5d0d3db754c8a771a899522d387fe10210bad59ebf0c85c61fa2d85c2",
+          "triangles": 99880
+        },
+        "modelFile": "model_974f7e93-9120-44bf-8833-258a40ff1d09.glb",
+        "dateEstimated": false,
+        "isTestData": true,
+        "flipUpright": false
+      },
+      "source": "local_data\\runs\\control_9_real_photos_20261213\\model.glb",
+      "deviceModel": "app_flutter/scan_transfer/model_974f7e93-9120-44bf-8833-258a40ff1d09.glb",
+      "deviceHistory": "app_flutter/scan_transfer/history/entry_974f7e93-9120-44bf-8833-258a40ff1d09.json"
+    },
+    {
+      "entry": {
+        "version": 1,
+        "requestId": "833c4b6d-ed9e-4a94-82c2-a808caa12de4",
+        "scanId": "833c4b6d-ed9e-4a94-82c2-a808caa12de4",
+        "name": "Đối chứng Sceaux B - GĐ3",
+        "baseUrl": "http://127.0.0.1:8001",
+        "createdAt": "2026-12-15T04:05:28.672881+00:00",
+        "updatedAt": "2026-12-15T04:05:28.672881+00:00",
+        "finishedAt": "2026-12-15T04:05:28.672881+00:00",
+        "imageCount": 9,
+        "source": "photos",
+        "status": "completed",
+        "error": null,
+        "errorCode": null,
+        "model": {
+          "bytes": 5342296,
+          "sha256": "31b5f6a1318dbe647b4a2883796358b7bbea8a90a098f95723dec07665b387b2",
+          "triangles": 99936
+        },
+        "modelFile": "model_833c4b6d-ed9e-4a94-82c2-a808caa12de4.glb",
+        "dateEstimated": false,
+        "isTestData": true,
+        "flipUpright": false
+      },
+      "source": "local_data\\test_runs\\stage2_retest_20261215T032122Z\\public_control_9_after_fixes\\model.glb",
+      "deviceModel": "app_flutter/scan_transfer/model_833c4b6d-ed9e-4a94-82c2-a808caa12de4.glb",
+      "deviceHistory": "app_flutter/scan_transfer/history/entry_833c4b6d-ed9e-4a94-82c2-a808caa12de4.json"
+    }
+  ],
+  "fixturesInsertedLocallyForViewerTest": true,
+  "apiScanCreatedInThisTest": false,
+  "userPhotosReplaced": false,
+  "photosAndHistoryPreserved": true,
+  "uninstalled": false,
+  "dataCleared": false,
+  "export": {
+    "directory": "local_data/unity_exports/export_viewport_20261215",
+    "integrated": "android/unity-export",
+    "verification": "local_data/unity_logs/viewport-export-verification-20261215.json"
+  },
+  "software": {
+    "pythonPassed": 77,
+    "flutterPassed": 55,
+    "javaPassed": 7,
+    "unityEditModePassed": 6,
+    "exportChecksPassed": 18,
+    "apkChecksPassed": 9,
+    "report": "local_data/test_runs/stage3_regression_20261215/result.json",
+    "unityXml": "local_data/test_runs/stage3_viewport_editmode_20261215.xml"
+  },
+  "gestures": {
+    "run": "20261215T063732Z",
+    "metrics": {
+      "initial": {
+        "foregroundPixels": 76465,
+        "bbox": [
+          259,
+          1153,
+          862,
+          1689
+        ]
+      },
+      "baseline": {
+        "foregroundPixels": 141941,
+        "bbox": [
+          219,
+          1274,
+          857,
+          1642
+        ]
+      },
+      "orbit": {
+        "foregroundPixels": 77526,
+        "bbox": [
+          257,
+          1152,
+          864,
+          1689
+        ]
+      },
+      "zoom_in": {
+        "foregroundPixels": 350157,
+        "bbox": [
+          20,
+          818,
+          1059,
+          2208
+        ]
+      },
+      "zoom_out": {
+        "foregroundPixels": 77526,
+        "bbox": [
+          257,
+          1152,
+          864,
+          1689
+        ]
+      },
+      "reset": {
+        "foregroundPixels": 141941,
+        "bbox": [
+          219,
+          1274,
+          857,
+          1642
+        ]
+      }
+    },
+    "orbitChangedPixelFraction": 0.08629112516098818,
+    "resetChangedPixelFraction": 0.0,
+    "zoomForegroundRatio": 4.516639578979955,
+    "zoomOutVsOrbitRatio": 1.0,
+    "unityPidUnchanged": true,
+    "passed": true
+  },
+  "runtime": {
+    "scanId": "833c4b6d-ed9e-4a94-82c2-a808caa12de4",
+    "testDataOnly": true,
+    "hostPidBefore": "12474",
+    "opens": [
+      {
+        "index": 1,
+        "unityPid": "14165",
+        "hostPidUnchanged": true,
+        "ready": true
+      },
+      {
+        "index": 2,
+        "unityPid": "14506",
+        "hostPidUnchanged": true,
+        "ready": true
+      },
+      {
+        "index": 3,
+        "unityPid": "14797",
+        "hostPidUnchanged": true,
+        "ready": true
+      },
+      {
+        "index": 4,
+        "unityPid": "15907",
+        "hostPidUnchanged": true,
+        "ready": true
+      },
+      {
+        "index": 5,
+        "unityPid": "16131",
+        "hostPidUnchanged": true,
+        "ready": true
+      }
+    ],
+    "originalRotationPreferences": {
+      "accelerometer_rotation": "0",
+      "user_rotation": "0"
+    },
+    "landscapeScreenshot": "ui/landscape_20261215T063816Z.png",
+    "rotationPreferencesRestored": true
+  },
+  "lifecycle": {
+    "hostPidUnchanged": true,
+    "unityPidUnchanged": true,
+    "unityFocusedAfterLauncher": true,
+    "launcherResult": "Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.example.object_3d_scanner/.MainActivity }\r\nWarning: Activity not started, its current task has been brought to the front\r\nStatus: ok\r\nLaunchState: HOT\r\nActivity: com.example.object_3d_scanner/com.example.object3d.viewer.ScanUnityActivity\r\nTotalTime: 111\r\nWaitTime: 127\r\nComplete\r\n",
+    "focus": "  mCurrentFocus=Window{83344b4 u0 com.example.object_3d_scanner/com.example.object3d.viewer.ScanUnityActivity}",
+    "passed": true
+  },
+  "invalidFiles": {
+    "testDataOnly": true,
+    "scanId": "833c4b6d-ed9e-4a94-82c2-a808caa12de4",
+    "userFilesModified": false,
+    "cases": [
+      {
+        "case": "missing",
+        "passed": true,
+        "unityLaunched": false
+      },
+      {
+        "case": "corrupt_checksum",
+        "passed": true,
+        "unityLaunched": false
+      }
+    ],
+    "originalControlRestored": true
+  },
+  "pssKiBSnapshotsAfterReopen": [
+    287256,
+    299589,
+    286230,
+    286545,
+    293452
+  ],
+  "memoryMeasurementIsPeakOrLongTermLeakProof": false,
+  "visualReview": {
+    "portraitTexture": true,
+    "landscapeControlsAndModelVisible": true,
+    "noPinkShaderObserved": true,
+    "screenshots": [
+      "ui/viewport_a_ready.png",
+      "ui/gestures_20261215T063732Z_baseline.png",
+      "ui/landscape_20261215T063816Z.png",
+      "ui/gestures_20261215T063732Z_zoom_in.png"
+    ]
+  },
+  "evidence": {
+    "runtime": "local_data\\test_runs\\stage3_unity_20261215\\runtime_checks_20261215T063816Z.json",
+    "gestures": "local_data\\test_runs\\stage3_unity_20261215\\gestures_20261215T063732Z.json",
+    "lifecycle": "local_data\\test_runs\\stage3_unity_20261215\\lifecycle_20261215T064922Z.json",
+    "integrity": "local_data\\test_runs\\stage3_unity_20261215\\final-integrity.json",
+    "invalidFiles": "local_data\\test_runs\\stage3_unity_20261215\\invalid-file-results.json",
+    "nativeLogs": [
+      "local_data\\test_runs\\stage3_unity_20261215\\reopen_20261215T063816Z_1.log",
+      "local_data\\test_runs\\stage3_unity_20261215\\reopen_20261215T063816Z_2.log",
+      "local_data\\test_runs\\stage3_unity_20261215\\reopen_20261215T063816Z_3.log",
+      "local_data\\test_runs\\stage3_unity_20261215\\reopen_20261215T063816Z_4.log",
+      "local_data\\test_runs\\stage3_unity_20261215\\reopen_20261215T063816Z_5.log",
+      "local_data\\test_runs\\stage3_unity_20261215\\viewport-a-runtime.log",
+      "local_data\\test_runs\\stage3_unity_20261215\\after-error-recovery.log"
+    ]
+  },
+  "limitations": [
+    "Stage 2 still FAIL on the eight user images; no user-object GLB exists.",
+    "Two controls are different reconstructions of the same public subject, not two different user objects.",
+    "Controls were inserted locally with test labels; upload/queue/download workflow is not certified by this viewer test.",
+    "Public models have partial coverage and source artifacts; viewer PASS is not a reconstruction-quality acceptance.",
+    "ARM64 debug on one phone only; release build, other devices and long duration performance remain untested.",
+    "Stages 4 through 7 have not been retested in the current staged workflow."
+  ],
+  "report": "docs/lo-trinh-unity/giai-doan-3.md",
+  "guide": "docs/huong-dan-chay-va-test.md",
+  "test_and_todo": "docs/kiem-thu-va-viec-can-lam.md"
+}

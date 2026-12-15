@@ -1,0 +1,201 @@
+"""Run from the repository root: python -m backend.worker (exactly one worker)."""
+import argparse
+import json
+import logging
+import os
+import shutil
+import signal
+import subprocess
+import sys
+from threading import Event
+import time
+
+from tools.photogrammetry.validate_glb import validate
+
+from .config import ROOT, Settings
+from .diagnostics import reconstruction_failure
+from .processes import NativeJob, WorkerLock, kill_recorded, process_snapshot
+from .store import Store
+
+logger = logging.getLogger(__name__)
+
+
+def preflight():
+    specs = json.loads((ROOT / "tools/photogrammetry/toolchain.json").read_text())
+    for group, filenames in {
+        "colmap": ["colmap.exe"],
+        "openmvs": ["InterfaceCOLMAP.exe", "DensifyPointCloud.exe", "ReconstructMesh.exe", "TextureMesh.exe"],
+    }.items():
+        spec = specs[group]
+        folder = ROOT / ".tools" / f"{group}-{spec['version']}"
+        marker = folder / ".verified-sha256"
+        if not marker.is_file() or marker.read_text().strip() != spec["sha256"]:
+            raise RuntimeError("Missing verified tools. Run tools/photogrammetry/bootstrap.py first.")
+        for name in filenames:
+            if len(list(folder.rglob(name))) != 1:
+                raise RuntimeError(f"Missing or ambiguous native tool: {name}")
+
+
+def pipeline_command(settings, row):
+    folder = settings.scan_dir(row["id"])
+    config = json.loads(row["configuration"])
+    return [sys.executable, "-u", str(ROOT / "tools/photogrammetry/run_pipeline.py"),
+            "--images", str(folder / "images"), "--output-dir", str(folder / "work"),
+            "--max-side", str(config["max_side"]), "--threads", str(config["threads"])]
+
+
+def read_report(folder):
+    try:
+        return json.loads((folder / "work/report.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        # The existing pipeline writes this report between steps; a concurrent read may be partial.
+        return {}
+
+
+class Worker:
+    def __init__(self, settings, *, command_factory=pipeline_command):
+        self.settings = settings
+        self.store = Store(settings)
+        self.stop = Event()
+        self.command_factory = command_factory
+
+    def recover(self):
+        for row in self.store.interrupted():
+            kill_recorded(json.loads(row["processes"]))
+            self.store.finish(row["id"], code="WORKER_INTERRUPTED",
+                              message="Worker đã dừng giữa chừng. Ảnh vẫn còn trên máy chủ; hãy tạo phiên mới để thử lại.")
+            logger.warning("Recovered interrupted scan id=%s as failed", row["id"])
+
+    def run_job(self, row):
+        scan_id = row["id"]
+        folder = self.settings.scan_dir(scan_id)
+        started = time.monotonic()
+        process = None
+        native_job = None
+        logger.info("Processing scan id=%s photos=%s", scan_id, row["image_count"])
+        try:
+            native_job = NativeJob()
+            if row.get("source") == "video":
+                command = [sys.executable, "-u", "-m", "backend.video", "--folder", str(folder),
+                           "--max-seconds", str(self.settings.max_video_seconds),
+                           "--max-frames", str(self.settings.max_video_frames),
+                           "--max-side", str(json.loads(row["configuration"])["max_side"])]
+                with (folder / "video.log").open("wb") as output:
+                    process = subprocess.Popen(command, cwd=ROOT, stdout=output, stderr=subprocess.STDOUT,
+                                               creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+                                               start_new_session=os.name != "nt")
+                    native_job.attach(process.pid)
+                    while process.poll() is None:
+                        try:
+                            video = json.loads((folder / "video_report.json").read_text(encoding="utf-8"))
+                        except (OSError, ValueError):
+                            video = {}
+                        self.store.progress(scan_id, video.get("stage", "extracting_video"), process_snapshot(process.pid))
+                        self.store.heartbeat(os.getpid())
+                        if self.stop.is_set():
+                            raise InterruptedError("Worker shutdown requested")
+                        if time.monotonic() - started > min(self.settings.video_timeout, self.settings.pipeline_timeout):
+                            raise TimeoutError("Video preprocessing timeout")
+                        self.stop.wait(.5)
+                    try:
+                        video = json.loads((folder / "video_report.json").read_text(encoding="utf-8"))
+                    except (OSError, ValueError):
+                        video = {}
+                    if process.returncode or video.get("status") != "completed":
+                        failure = video.get("error") or {"code": "INVALID_VIDEO", "message": "Không xử lý được video; xem video.log."}
+                        self.store.finish(scan_id, **failure)
+                        return
+                    count = video["selectedCount"]
+                    if not 12 <= count <= self.settings.max_video_frames:
+                        raise ValueError("Invalid frame selector result")
+                    self.store.selected_frames(scan_id, count)
+                    row = self.store.get(scan_id)
+                    process = None
+            with (folder / "pipeline.log").open("wb") as output:
+                process = subprocess.Popen(self.command_factory(self.settings, row), cwd=ROOT,
+                                           stdout=output, stderr=subprocess.STDOUT,
+                                           creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+                                           start_new_session=os.name != "nt")
+                native_job.attach(process.pid)
+                while process.poll() is None:
+                    report = read_report(folder)
+                    steps = report.get("steps", [])
+                    stage = steps[-1]["name"] if steps else "preparing_images"
+                    self.store.progress(scan_id, stage, process_snapshot(process.pid))
+                    self.store.heartbeat(os.getpid())
+                    if self.stop.is_set():
+                        raise InterruptedError("Worker shutdown requested")
+                    if time.monotonic() - started > self.settings.pipeline_timeout:
+                        raise TimeoutError("Pipeline timeout")
+                    self.stop.wait(0.5)
+                report = read_report(folder)
+                if process.returncode or report.get("status") != "completed":
+                    failure = reconstruction_failure(report) or {
+                        "code": "PIPELINE_FAILED",
+                        "message": "Pipeline dựng 3D thất bại. Xem pipeline.log và work/report.json trong thư mục phiên trên máy chủ.",
+                    }
+                    self.store.finish(scan_id, **failure)
+                    logger.error("Pipeline failed id=%s exit=%s", scan_id, process.returncode)
+                    return
+            self.store.progress(scan_id, "validating_model", [])
+            model = validate(folder / "work/model.glb")
+            temporary = folder / "model.glb.tmp"
+            shutil.copyfile(folder / "work/model.glb", temporary)
+            temporary.replace(folder / "model.glb")
+            model.pop("file", None)
+            self.store.finish(scan_id, model=model)
+            logger.info("Completed scan id=%s seconds=%.3f bytes=%s triangles=%s", scan_id,
+                        time.monotonic() - started, model["bytes"], model["triangles"])
+        except Exception as error:
+            logger.exception("Worker failed scan id=%s", scan_id)
+            if process is not None:
+                kill_recorded(process_snapshot(process.pid))
+                process.wait(timeout=10)
+            code = "PIPELINE_TIMEOUT" if isinstance(error, TimeoutError) else "WORKER_INTERRUPTED" if isinstance(error, InterruptedError) else "INVALID_MODEL" if process is not None and process.returncode == 0 else "WORKER_ERROR"
+            message = {"PIPELINE_TIMEOUT": "Tác vụ vượt thời gian cho phép; đã dừng pipeline. Kiểm tra log và giảm độ phân giải xử lý.",
+                       "WORKER_INTERRUPTED": "Worker đã dừng; ảnh vẫn được giữ. Hãy tạo phiên mới để thử lại.",
+                       "INVALID_MODEL": "Pipeline không tạo được GLB có mesh và texture hợp lệ; xem log phiên.",
+                       "WORKER_ERROR": "Worker gặp lỗi khi chạy công cụ hoặc lưu kết quả; xem log trên máy chủ."}[code]
+            self.store.finish(scan_id, code=code, message=message)
+        finally:
+            if native_job:
+                native_job.close()
+
+    def run(self, *, once=False):
+        with WorkerLock(self.settings.data_dir / "worker.lock"):
+            self.recover()
+            try:
+                while not self.stop.is_set():
+                    self.store.heartbeat(os.getpid())
+                    row = self.store.claim()
+                    if row:
+                        self.run_job(row)
+                    elif once:
+                        break
+                    else:
+                        self.stop.wait(1)
+                    if once:
+                        break
+            finally:
+                self.store.offline()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--once", action="store_true", help="Process at most one queued scan, then exit")
+    args = parser.parse_args()
+    settings = Settings.from_env()
+    settings.prepare()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s",
+                        handlers=[logging.StreamHandler(), logging.FileHandler(settings.data_dir / "worker.log", encoding="utf-8")])
+    preflight()
+    worker = Worker(settings)
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: worker.stop.set())
+    if hasattr(signal, "SIGBREAK"):
+        signal.signal(signal.SIGBREAK, lambda *_: worker.stop.set())
+    worker.run(once=args.once)
+
+
+if __name__ == "__main__":
+    main()

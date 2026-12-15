@@ -1,0 +1,323 @@
+{
+  "date": "2026-12-12",
+  "timezone": "Asia/Saigon",
+  "stage": 7,
+  "scope": "Flutter/Dart, Android host Java/Groovy accepted by user, backend Python/FastAPI",
+  "automated": {
+    "flutter_analyze": "No issues found",
+    "flutter_analyze_seconds": 45.9,
+    "flutter_tests": 37,
+    "flutter_test_seconds_approx": 8,
+    "backend_tests": 29,
+    "backend_test_seconds": 13.44
+  },
+  "apk": {
+    "entrypoint": "lib/main.dart",
+    "mode": "debug",
+    "abi": "arm64-v8a",
+    "bytes": 124813196,
+    "sha256": "883d1651fa4a4fef83856965c1e449baa74038824895b7d71fe4ac910731a0c8",
+    "build_seconds": 31.7,
+    "installed_hash_matches": true,
+    "build_warning": "Kotlin 2.4.10 support warning from Flutter dependency/toolchain"
+  },
+  "device": {
+    "model": "TECNO CM5",
+    "android": 16,
+    "normal_app_install_r": true,
+    "all_8_original_photo_hashes_unchanged": true,
+    "settings_and_current_metadata_preserved_after_install": true,
+    "diagnosis_refreshed_by_get": true,
+    "same_scan_and_request_id": true,
+    "history_error_code_persisted": "INSUFFICIENT_OVERLAP",
+    "capture_guide_expanded_and_scrolled": true,
+    "success_model_opened_and_ready": true,
+    "zoom_rotate_reset_events": [
+      {
+        "type": "camera",
+        "theta": 2.631721306864613,
+        "phi": 2.208547771317429,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 2.6346327568466217,
+        "phi": 2.2298311681848357,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 2.6346327568466217,
+        "phi": 2.2330423686174945,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 2.6367086783735765,
+        "phi": 2.22887248295852,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 2.8235587261649857,
+        "phi": 2.0031111074099224,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 3.229905371748996,
+        "phi": 1.5820917202700155,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 3.3039612409471304,
+        "phi": 1.1857414719878345,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 3.2827184655281467,
+        "phi": 1.0291042681849414,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 3.2779124297646383,
+        "phi": 1.0033081582991943,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 3.276706043270819,
+        "phi": 0.9982091577368344,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 3.278411069449504,
+        "phi": 0.9964035351087903,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 3.460153567917775,
+        "phi": 0.9171414655030924,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 3.793127248344894,
+        "phi": 0.7981663355205444,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 4.0039510522478565,
+        "phi": 0.7193085461141284,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 4.065755704241789,
+        "phi": 0.6952642959148463,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 4.0759305474580625,
+        "phi": 0.6906447938299833,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 4.107427081437043,
+        "phi": 0.6929387170742621,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 4.563033999299235,
+        "phi": 0.7374413711023992,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 5.143018119578958,
+        "phi": 0.7893908382022389,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 5.32337376934866,
+        "phi": 0.7992225676574218,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 5.3533976947671436,
+        "phi": 0.8008158219292122,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 5.609162285951416,
+        "phi": 0.9138605153744066,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 5.9994707894588775,
+        "phi": 1.033430260617013,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 6.329128770857162,
+        "phi": 1.0624680826381299,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 6.424277436428989,
+        "phi": 1.0649895933331537,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 6.43982869585842,
+        "phi": 1.0680184956585166,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 6.509620117857376,
+        "phi": 1.2627231463403823,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 6.624063129151803,
+        "phi": 1.543043512467371,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 6.664832027171406,
+        "phi": 1.640175063059801,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      },
+      {
+        "type": "camera",
+        "theta": 6.6719202729446065,
+        "phi": 1.6569798405032405,
+        "radius": 26.073807305133244,
+        "orientation": "180deg 0deg 0deg"
+      }
+    ],
+    "cached_success_model_sha256": "4dcf10ff1b90b7b0d24520b399f202d88554988181cd33683c4463ad19ba47bc"
+  },
+  "failed_user_scan": {
+    "request_id": "ebc4515d-49e7-45bf-beef-9a38727d6e27",
+    "scan_id": "3cf142ed-fc62-4f54-bf6e-af7c1048de51",
+    "status": "failed",
+    "model": null,
+    "error": {
+      "code": "INSUFFICIENT_OVERLAP",
+      "message": "Chưa ghép được đủ vị trí camera từ bộ ảnh nên chưa tạo được mô hình 3D. Giữ vật thể cố định, chụp các góc gần nhau và chồng lấp nhiều; tránh bề mặt bóng hoặc trơn. Ảnh gốc vẫn được giữ."
+    }
+  },
+  "reconstruction_diagnostic": {
+    "settings": {
+      "max_side": 1600,
+      "threads": 2,
+      "features": 8192,
+      "affine": true,
+      "domain_size_pooling": true,
+      "guided_matching": true
+    },
+    "seconds": 27.438,
+    "verified_pairs": 7,
+    "independent_registered_groups": [
+      3,
+      3
+    ],
+    "largest_group": 3,
+    "input_photos": 8,
+    "required_registered": 7,
+    "eligible_for_dense": false,
+    "new_glb_produced": false,
+    "originals_modified": false,
+    "report": "local_data/user_checks/20261212_camera/detail_sfm/report.json"
+  },
+  "backend_health_after_test": {
+    "status": "ok",
+    "workerOnline": true,
+    "counts": {
+      "completed": 2,
+      "failed": 4
+    },
+    "capabilities": {
+      "idempotency": true,
+      "requestLookup": true
+    },
+    "limits": {
+      "minPhotos": 8,
+      "maxPhotos": 150,
+      "maxFileBytes": 52428800,
+      "maxBatchBytes": 524288000,
+      "maxPixels": 60000000,
+      "maxPending": 3
+    }
+  },
+  "pre_install_backup": {
+    "path": "local_data/device_backups/20261212T162914830754Z/app_flutter.tar",
+    "bytes": 177374208,
+    "verified": true
+  },
+  "evidence": [
+    "build/stage7/remediation_failure_diagnosed.png",
+    "build/stage7/remediation_capture_guide.png",
+    "build/stage7/remediation_history.png",
+    "build/stage7/remediation_history_failure.png",
+    "build/stage7/remediation_viewer_ready.png",
+    "build/stage7/remediation_viewer_events.log",
+    "local_data/user_checks/20261212_camera/stage7_remediation/before_install.json"
+  ],
+  "not_claimed": [
+    "GLB reconstructed successfully from the user 8 photographs",
+    "Closed 360-degree reconstruction",
+    "Physical two-finger pinch test",
+    "Kotlin-free third-party toolchain",
+    "Completion of stage 8"
+  ]
+}

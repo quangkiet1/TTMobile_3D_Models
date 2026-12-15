@@ -1,0 +1,119 @@
+{
+  "date": "2026-12-13",
+  "timezone": "Asia/Saigon",
+  "stage": 2,
+  "status": "software_implemented_user_object_quality_incomplete",
+  "manual": {
+    "minimum": 8,
+    "maximum": 9,
+    "enforced_in_camera_gallery_submission_and_api": true,
+    "old_larger_drafts_preserved_but_not_submitted": true
+  },
+  "video": {
+    "recordings_per_input": 1,
+    "minimum_selected_frames": 12,
+    "maximum_selected_frames": 60,
+    "maximum_seconds": 60,
+    "maximum_bytes": 262144000,
+    "implemented": true,
+    "decoder": "bundled FFmpeg via imageio-ffmpeg 0.8.2",
+    "selection": "temporal bins, relative sharpness/exposure, central ROI SIFT/RANSAC, nonduplicate motion",
+    "automatic_foreground_segmentation": false,
+    "sequential_colmap_implemented": false,
+    "persistent_draft_and_lost_picker_video_recovery": true,
+    "user_object_video_received": false,
+    "real_video_object_reconstruction_validated": false
+  },
+  "checks": {
+    "python_tests_passed": 44,
+    "python_test_seconds": 46.54,
+    "flutter_tests_passed": 43,
+    "dart_analyze_lib_test_integration_test": "No issues found",
+    "pip_check": "No broken requirements found",
+    "khronos_errors": 0,
+    "khronos_warnings": 0
+  },
+  "public_control": {
+    "source": "9 original Sceaux facade JPG photos, not user object, no supplied geometry",
+    "images": 9,
+    "registered_in_one_model": 9,
+    "sparse_points": 4594,
+    "seconds": 263.39,
+    "model": {
+      "file": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\runs\\control_9_real_photos_20261213\\model.glb",
+      "bytes": 5416876,
+      "sha256": "e86466c5d0d3db754c8a771a899522d387fe10210bad59ebf0c85c61fa2d85c2",
+      "vertices": 55650,
+      "triangles": 99880,
+      "textured_primitives": 1,
+      "embedded_textures": {
+        "0": {
+          "dimensions": [
+            2048,
+            2048
+          ],
+          "format": "PNG"
+        }
+      },
+      "mesh_local_bounds": [
+        [
+          -6.047816276550293,
+          -3.133436679840088,
+          8.049286842346191
+        ],
+        [
+          3.0173823833465576,
+          2.1107561588287354,
+          12.030024528503418
+        ]
+      ],
+      "note": "Structural check only; visual quality and coverage require inspection."
+    },
+    "structural_validation_passed": true,
+    "new_glb_visually_reviewed_in_browser": false,
+    "full_object_or_360_coverage_claimed": false
+  },
+  "user_eight_photos": {
+    "scan_id": "8911c9fd-5f90-4ed6-85e3-6f2b05d41aed",
+    "status": "failed",
+    "error_code": "INSUFFICIENT_OVERLAP",
+    "model_created": false,
+    "download_status": 409
+  },
+  "synthetic_static_video_negative_control": {
+    "scan_id": "592e46ac-511b-4db9-8aae-73764b119f0f",
+    "error_code": "VIDEO_INSUFFICIENT_VIEWS",
+    "model_created": false,
+    "download_status": 409
+  },
+  "device": {
+    "date": "2026-12-13T10:39:49.767064+00:00",
+    "backup": "local_data\\device_backups\\20261213T095307781649Z\\app_flutter.tar",
+    "apkBytes": 196404615,
+    "apkSha256": "aebe90615472a2b534d1539a51e0fad6c7b5aaa0b10fb528dac91aa58996f116",
+    "install": "adb install -r",
+    "uninstalled": false,
+    "userPhotoCount": 8,
+    "allEightPhoneHashesUnchanged": true,
+    "batchId": "batch_1797089102088221",
+    "backendUsbPort": 8001
+  },
+  "device_ui": {
+    "home_and_video_screen_observed": true,
+    "server_address": "http://127.0.0.1:8001",
+    "check_button_result": "Đã kết nối và lưu địa chỉ. Worker đang hoạt động.",
+    "user_camera_or_microphone_activated_during_ui_check": false
+  },
+  "report": "docs/lo-trinh-unity/giai-doan-2-trien-khai-9-anh-video.md",
+  "evidence": [
+    "local_data/test_runs/manual9_video_full_20261213.xml",
+    "local_data/user_checks/manual9_video_live_20261213.json",
+    "local_data/user_checks/manual9_video_install_20261213.json",
+    "local_data/user_checks/manual9_video_device_20261213/home.png",
+    "local_data/user_checks/manual9_video_device_20261213/video.png",
+    "local_data/user_checks/manual9_video_device_20261213/connection.png",
+    "local_data/runs/control_9_real_photos_20261213/report.json",
+    "local_data/runs/control_9_real_photos_20261213/khronos_validation.json"
+  ],
+  "stage3_unity_started": false
+}

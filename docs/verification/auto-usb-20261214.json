@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-14",
+  "timezone": "Asia/Saigon",
+  "status": "connection_automation_implemented_and_tested",
+  "changes": {
+    "automatic_api_worker_start": true,
+    "reuse_existing_project_services": true,
+    "automatic_adb_reverse_restore": true,
+    "api_loopback_only": true,
+    "phone_debug_default": "http://127.0.0.1:8001",
+    "phone_probe_seconds": 5,
+    "monitor_stops_in_background": true,
+    "monitor_checks_on_resume": true,
+    "saved_address_preserved": true,
+    "new_upload_or_reconstruction_on_reconnect": false,
+    "existing_scan_status_may_resume_with_get": true,
+    "windows_startup_or_service_installed": false
+  },
+  "checks": {
+    "python_tests": 61,
+    "python_seconds": 40.7,
+    "flutter_tests": 50,
+    "dart_analyze": "No issues found",
+    "host_started_from_backend_offline": true,
+    "live": {
+      "passed": true,
+      "apiOnline": true,
+      "workerOnline": true,
+      "reverseRecovery": [
+        {
+          "device": "138412552J008284",
+          "restoredSeconds": 2.469
+        }
+      ],
+      "repeatedStartReusedSameProcesses": true,
+      "requestCountsUnchanged": true,
+      "apiPid": 28984,
+      "workerPid": 6936,
+      "repeatOutput": "DEV_READY Watcher da chay; tai su dung ket noi cho 138412552J008284"
+    },
+    "phone_ready_on_open_without_settings_button": true,
+    "phone_ready_after_force_stop_restart_without_settings_button": true,
+    "vscode_f5_configuration_matches_official_task_and_dart_code_docs": true,
+    "vscode_f5_gui_button_executed": false
+  },
+  "device_install": {
+    "date": "2026-12-14T07:49:11.946661+00:00",
+    "backup": "local_data\\device_backups\\20261214T074335006772Z\\app_flutter.tar",
+    "apkBytes": 196413497,
+    "apkSha256": "865fd65461233c1895ed68bb45e9781d1ff3bc0af9d681e0c61c49f057f33bed",
+    "install": "adb install -r",
+    "uninstalled": false,
+    "userPhotoCount": 8,
+    "allEightPhoneHashesUnchanged": true,
+    "batchId": "batch_1797089102088221",
+    "backendUsbPort": 8001
+  },
+  "evidence": [
+    "local_data/test_runs/auto_usb_python_final_20261214.xml",
+    "local_data/user_checks/auto_usb_live_20261214.json",
+    "local_data/user_checks/auto_usb_install_20261214.json",
+    "local_data/user_checks/auto_usb_device_20261214/automatic_ready.png",
+    "local_data/user_checks/auto_usb_device_20261214/screen.xml",
+    "local_data/user_checks/auto_usb_device_20261214/screen.png"
+  ],
+  "how_to": "docs/tu-dong-ket-noi-khi-test.md"
+}

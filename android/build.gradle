@@ -1,0 +1,32 @@
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+// Read Unity's generated paths/options without replacing Flutter's AGP/Gradle.
+def unityPropertiesFile = file('unity-export/gradle.properties')
+if (unityPropertiesFile.isFile()) {
+    def unityProperties = new Properties()
+    unityPropertiesFile.withInputStream { unityProperties.load(it) }
+    unityProperties.each { key, value ->
+        if (key.startsWith('unity.') || key == 'unityStreamingAssets') {
+            ext.set(key.toString(), value.toString())
+        }
+    }
+}
+
+def newBuildDir = rootProject.layout.buildDirectory.dir('../../build').get()
+rootProject.layout.buildDirectory.set(newBuildDir)
+
+subprojects {
+    project.layout.buildDirectory.set(newBuildDir.dir(project.name))
+}
+subprojects {
+    project.evaluationDependsOn(':app')
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
+}

@@ -1,0 +1,7 @@
+-r ../tools/photogrammetry/requirements.txt
+fastapi==0.167.0
+uvicorn==0.56.0
+python-multipart==0.0.34
+opencv-python-headless==4.13.0.92
+imageio-ffmpeg==0.8.2
+numpy==2.5.5

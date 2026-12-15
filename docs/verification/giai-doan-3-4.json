@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-11",
+  "timezone": "Asia/Saigon",
+  "stages": [
+    3,
+    4
+  ],
+  "device": {
+    "model": "TECNO CM5",
+    "android": 16,
+    "api": 36,
+    "architecture": "arm64-v8a"
+  },
+  "automated": {
+    "flutter_analyze": "No issues found",
+    "flutter_test": {
+      "passed": 15
+    }
+  },
+  "apk": {
+    "mode": "debug",
+    "target": "android-arm64",
+    "build_seconds": 42.6,
+    "bytes": 123108909,
+    "sha256": "b7b3bdf4dfb96edc15233b700f3bd48ee53b1a843ba415a53c59aaac61ca9bab",
+    "installed_with_data_preserved": true
+  },
+  "physical_device": {
+    "camera_permission": "granted manually by user",
+    "captured_user_photos_preserved": 4,
+    "max_resolution_capture": {
+      "width": 3048,
+      "height": 4064,
+      "bytes": 2182888
+    },
+    "retake": {
+      "count_before": 5,
+      "count_after": 5,
+      "last_id_changed": true,
+      "previous_four_unchanged": true
+    },
+    "camera_background_resume": "preview and capture controls available after Android Home and reopen",
+    "camera_to_shared_review": true,
+    "gallery_multi_select_imported": 8,
+    "gallery_resolution": [
+      2832,
+      2128
+    ],
+    "gallery_original_sha256_matches_import": true,
+    "gallery_duplicate": "one existing public image rejected; count stayed 12",
+    "picker_cancel_preserves_batch": true,
+    "fullscreen_preview": true,
+    "confirm_returns_to_home": {
+      "count": 12
+    },
+    "delete_single_photo": true,
+    "final_gallery_copies_in_draft": 0,
+    "public_fixture_originals_preserved": 8,
+    "final_camera_files_sha256_matches_manifest": true,
+    "restart_after_apk_update_preserves_batch": true,
+    "flutter_error_log_for_test_process": "no entries in flutter:E at check time"
+  },
+  "local_evidence_directory": "build/stage3_4 (ignored, includes device screenshots and draft snapshots)",
+  "not_physically_tested": [
+    "permission denial and grant from Settings",
+    "OS killing Activity during picker",
+    "low storage",
+    "150-photo batch"
+  ],
+  "scope_limit": "Image input and durable draft only. Backend/upload/3D viewer are later stages."
+}

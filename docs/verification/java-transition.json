@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-12",
+  "owned_android_kt_kts_files": 0,
+  "activity_source": "android/app/src/main/java/com/example/object_3d_scanner/MainActivity.java",
+  "javap_source_file": "MainActivity.java",
+  "java_bytecode_major_version": 61,
+  "gradle_scripts": "Groovy",
+  "flutter_dart_still_used": true,
+  "external_plugin_audit": [
+    {
+      "plugin": "android_intent_plus",
+      "kt_files": 0
+    },
+    {
+      "plugin": "camera_android_camerax",
+      "kt_files": 4
+    },
+    {
+      "plugin": "flutter_plugin_android_lifecycle",
+      "kt_files": 0
+    },
+    {
+      "plugin": "image_picker_android",
+      "kt_files": 6
+    },
+    {
+      "plugin": "integration_test",
+      "kt_files": 0
+    },
+    {
+      "plugin": "jni",
+      "kt_files": 1
+    },
+    {
+      "plugin": "jni_flutter",
+      "kt_files": 2
+    },
+    {
+      "plugin": "path_provider_android",
+      "kt_files": 0
+    },
+    {
+      "plugin": "url_launcher_android",
+      "kt_files": 7
+    },
+    {
+      "plugin": "webview_flutter_android",
+      "kt_files": 5
+    }
+  ],
+  "entire_app_java_only_compliant": false,
+  "scope_clarification_pending": false,
+  "accepted_scope": "Continue Flutter/Dart, Android host Java and Gradle Groovy; third-party Kotlin toolchain remains; backend Python/FastAPI",
+  "build": "debug arm64 succeeded",
+  "build_seconds": 240.6,
+  "build_warning": "Flutter Kotlin 2.4.10 support warning from toolchain/dependencies",
+  "installed_on_phone_this_turn": false,
+  "apk_bytes": 96083601,
+  "apk_sha256": "47b534ef1739d85e518d02bcb228e82216f3968ec39aa706a566e571d6c7674b"
+}

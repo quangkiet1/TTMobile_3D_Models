@@ -1,0 +1,37 @@
+pluginManagement {
+    def properties = new Properties()
+    file('local.properties').withInputStream { properties.load(it) }
+    def flutterSdkPath = properties.getProperty('flutter.sdk')
+    assert flutterSdkPath != null : 'flutter.sdk not set in local.properties'
+
+    includeBuild("${flutterSdkPath}/packages/flutter_tools/gradle")
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id 'dev.flutter.flutter-plugin-loader' version '1.0.0'
+    id 'com.android.application' version '9.3.1' apply false
+}
+
+include ':app'
+
+// Optional standalone instrumentation APK; never packaged in the scanner app.
+if (gradle.startParameter.projectProperties.containsKey('includeViewerGestureTest')) {
+    include ':viewer-gesture-test'
+}
+
+def unityExport = file('unity-export')
+if (new File(unityExport, 'unityLibrary/build.gradle').isFile()) {
+    include ':unityLibrary'
+    project(':unityLibrary').projectDir = new File(unityExport, 'unityLibrary')
+    new File(unityExport, 'unityLibrary').eachDir { child ->
+        if (child.name.endsWith('.androidlib') && new File(child, 'build.gradle').isFile()) {
+            include ":unityLibrary:${child.name}"
+            project(":unityLibrary:${child.name}").projectDir = child
+        }
+    }
+}

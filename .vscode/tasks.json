@@ -1,0 +1,20 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "dev: backend + USB (tu dong)",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv3d/Scripts/python.exe",
+      "args": ["${workspaceFolder}/tools/dev/connect.py"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "android-dev-connection",
+        "pattern": {"regexp": "^DEV_PROBLEM (.*):(\\d+): (.*)$", "file": 1, "line": 2, "message": 3},
+        "background": {"activeOnStart": true, "beginsPattern": "^DEV_START", "endsPattern": "^DEV_READY"}
+      },
+      "runOptions": {"instanceLimit": 1},
+      "presentation": {"reveal": "always", "panel": "dedicated", "clear": false}
+    }
+  ]
+}

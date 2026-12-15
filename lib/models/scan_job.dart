@@ -1,0 +1,155 @@
+import 'dart:math';
+
+import 'photo_batch.dart';
+import 'video_input.dart';
+
+String backendAddress(String input) {
+  final uri = Uri.tryParse(input.trim());
+  if (uri == null ||
+      !['http', 'https'].contains(uri.scheme) ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty ||
+      uri.hasQuery ||
+      uri.hasFragment ||
+      !['', '/'].contains(uri.path)) {
+    throw const FormatException(
+      'Nhập địa chỉ http:// hoặc https:// của máy chủ, không thêm /docs hay /scans.',
+    );
+  }
+  return uri.replace(path: '').toString();
+}
+
+bool validScanId(String value) =>
+    RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+        .hasMatch(value);
+
+String newRequestId() {
+  final random = Random.secure();
+  final bytes = List.generate(16, (_) => random.nextInt(256));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+}
+
+enum ScanStatus { queued, processing, completed, failed }
+
+class ModelResult {
+  ModelResult.fromJson(Map<String, dynamic> json)
+    : bytes = json['bytes'] as int,
+      sha256 = json['sha256'] as String,
+      triangles = json['triangles'] as int {
+    if (bytes < 20 ||
+        bytes > 250 * 1024 * 1024 ||
+        triangles < 1 ||
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(sha256)) {
+      throw const FormatException('Thông tin mô hình từ máy chủ không hợp lệ.');
+    }
+  }
+  final int bytes;
+  final String sha256;
+  final int triangles;
+  Map<String, Object> toJson() => {
+    'bytes': bytes,
+    'sha256': sha256,
+    'triangles': triangles,
+  };
+}
+
+class ServerScan {
+  ServerScan.fromJson(Map<String, dynamic> json)
+    : id = json['scanId'] as String,
+      status = ScanStatus.values.byName(json['status'] as String),
+      imageCount = json['imageCount'] as int,
+      source = json['source'] as String? ?? 'photos',
+      createdAt = json['createdAt'] == null
+          ? null
+          : DateTime.parse(json['createdAt'] as String).toUtc(),
+      finishedAt = json['finishedAt'] == null
+          ? null
+          : DateTime.parse(json['finishedAt'] as String).toUtc(),
+      stage = json['stage'] as String?,
+      errorCode = json['error'] == null
+          ? null
+          : (json['error'] as Map)['code'] as String?,
+      error = json['error'] == null
+          ? null
+          : (json['error'] as Map)['message'] as String,
+      model = json['model'] == null
+          ? null
+          : ModelResult.fromJson(
+              Map<String, dynamic>.from(json['model'] as Map),
+            ) {
+    if (!validScanId(id) ||
+        !['photos', 'video'].contains(source) ||
+        imageCount < (source == 'video' ? 0 : 8) ||
+        imageCount > 150 ||
+        (source == 'video' &&
+            status == ScanStatus.completed &&
+            imageCount < 12) ||
+        (status == ScanStatus.completed && model == null)) {
+      throw const FormatException('Phản hồi phiên dựng 3D không hợp lệ.');
+    }
+  }
+  final String id;
+  final ScanStatus status;
+  final int imageCount;
+  final String source;
+  final DateTime? createdAt;
+  final DateTime? finishedAt;
+  final String? stage;
+  final String? error;
+  final String? errorCode;
+  final ModelResult? model;
+  bool get terminal =>
+      status == ScanStatus.completed || status == ScanStatus.failed;
+  Map<String, Object?> toJson() => {
+    'scanId': id,
+    'status': status.name,
+    'imageCount': imageCount,
+    'source': source,
+    'createdAt': createdAt?.toIso8601String(),
+    'finishedAt': finishedAt?.toIso8601String(),
+    'stage': stage,
+    'error': error == null ? null : {'code': errorCode, 'message': error},
+    'model': model?.toJson(),
+  };
+}
+
+class ScanRequest {
+  ScanRequest({
+    required this.requestId,
+    required this.baseUrl,
+    required this.name,
+    required this.batch,
+    this.video,
+    this.scan,
+    this.modelFile,
+    DateTime? createdAt,
+    this.dateEstimated = false,
+  }) : createdAt = createdAt ?? DateTime.now().toUtc();
+  final String requestId;
+  final String baseUrl;
+  final String name;
+  final PhotoBatch batch;
+  final VideoInput? video;
+  final DateTime createdAt;
+  final bool dateEstimated;
+  ServerScan? scan;
+  String? modelFile;
+}
+
+class ScanApiException implements Exception {
+  const ScanApiException(
+    this.message, {
+    this.retryable = false,
+    this.status,
+    this.connectionFailure = false,
+  });
+  final String message;
+  final bool retryable;
+  final int? status;
+  final bool connectionFailure;
+  @override
+  String toString() => message;
+}

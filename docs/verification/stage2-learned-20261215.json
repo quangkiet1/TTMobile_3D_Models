@@ -1,0 +1,594 @@
+{
+  "date": "2026-12-15",
+  "stage": 2,
+  "status": "FAIL",
+  "accepted": false,
+  "requiredRegisteredImages": 7,
+  "largestRegisteredImages": 4,
+  "largestModelSparsePoints": 3,
+  "glbPublished": false,
+  "geometrySynthesised": false,
+  "productionFeatureDefaultsChanged": false,
+  "modelsProvenance": [
+    {
+      "file": "sift-lightglue.onnx",
+      "url": "https://github.com/colmap/colmap/releases/download/3.13.0/sift-lightglue.onnx",
+      "sha256": "e0500228472b43f92b3d36881a09b3310d3b058b56187b246cc7b9ab6429096e",
+      "bytes": 45806253
+    },
+    {
+      "file": "aliked-n16rot.onnx",
+      "url": "https://github.com/colmap/colmap/releases/download/3.13.0/aliked-n16rot.onnx",
+      "sha256": "39c423d0a6f03d39ec89d3d1d61853765c2fb6a8b8381376c703e5758778a547",
+      "bytes": 2997054
+    },
+    {
+      "file": "aliked-lightglue.onnx",
+      "url": "https://github.com/colmap/colmap/releases/download/3.13.0/aliked-lightglue.onnx",
+      "sha256": "b9a5de7204648b18a8cf5dcac819f9d30de1a5961ef03756803c8b86c2dceb8d",
+      "bytes": 45804950
+    }
+  ],
+  "toolTests": {
+    "passed": 22,
+    "xml": "local_data/test_runs/stage2_learned_tool_tests_20261215.xml"
+  },
+  "variants": [
+    {
+      "run": "local_data\\test_runs\\stage2_learned_20261215\\sift_lightglue_foreground",
+      "report": {
+        "kind": "learned_correspondence_sfm_diagnostic",
+        "status": "insufficient_registration",
+        "steps": [
+          {
+            "name": "02_lightglue_cpu",
+            "command": [
+              "C:\\Users\\new pc\\object_3d_scanner\\.tools\\colmap-4.2.1\\bin\\colmap.exe",
+              "exhaustive_matcher",
+              "--database_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\sift_lightglue_foreground\\database.db",
+              "--FeatureMatching.type",
+              "SIFT_LIGHTGLUE",
+              "--FeatureMatching.use_gpu",
+              "0",
+              "--FeatureMatching.num_threads",
+              "1",
+              "--SiftMatching.lightglue_model_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\.tools\\feature-models\\sift-lightglue.onnx"
+            ],
+            "log": "02_lightglue_cpu.log",
+            "seconds": 70.203,
+            "exit_code": 0,
+            "sampled_peak_tree_rss_MiB": 536.29,
+            "sampled_cpu_seconds": 67.688,
+            "sampling_interval_seconds": 0.25,
+            "native_logs": []
+          },
+          {
+            "name": "03_sparse",
+            "command": [
+              "C:\\Users\\new pc\\object_3d_scanner\\.tools\\colmap-4.2.1\\bin\\colmap.exe",
+              "mapper",
+              "--database_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\sift_lightglue_foreground\\database.db",
+              "--image_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\sift_lightglue_foreground\\images",
+              "--output_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\sift_lightglue_foreground\\sparse",
+              "--Mapper.num_threads",
+              "1"
+            ],
+            "log": "03_sparse.log",
+            "seconds": 0.297,
+            "exit_code": 1,
+            "sampled_peak_tree_rss_MiB": 10.13,
+            "sampled_cpu_seconds": 0.031,
+            "sampling_interval_seconds": 0.25,
+            "native_logs": []
+          }
+        ],
+        "extractor": "sift",
+        "matcher": "LIGHTGLUE",
+        "cpuThreads": 1,
+        "geometrySynthesised": false,
+        "glbPublished": false,
+        "note": "Feature/match models do not generate images, viewpoints or a replacement 3D object.",
+        "reusedSourceRun": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_retest_20261215T032122Z\\foreground_calibrated_2048",
+        "sourceDatabaseSha256": "c7328911bee21557beb6d178af1e83a7119775175230b611442c39159c81e40e",
+        "imageCount": 8,
+        "mapperError": "03_sparse failed; see C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\sift_lightglue_foreground\\03_sparse.log\nI20261215 10:44:40.816585 35648 incremental_pipeline.cc:429] => Relaxing the initialization constraints.\nI20261215 10:44:40.816655 35648 incremental_pipeline.cc:465] Finding good initial image pair\nI20261215 10:44:40.823748 35648 incremental_pipeline.cc:472] => No good initial image pair found.\nI20261215 10:44:40.823843 35648 incremental_pipeline.cc:800] Discarding reconstruction due to no initial pair\nI20261215 10:44:40.823883 35648 incremental_pipeline.cc:442] => Relaxing the initialization constraints.\nI20261215 10:44:40.823948 35648 incremental_pipeline.cc:465] Finding good initial image pair\nI20261215 10:44:40.830275 35648 incremental_pipeline.cc:472] => No good initial image pair found.\nI20261215 10:44:40.830382 35648 incremental_pipeline.cc:800] Discarding reconstruction due to no initial pair\nI20261215 10:44:40.830440 35648 incremental_pipeline.cc:429] => Relaxing the initialization constraints.\nI20261215 10:44:40.830528 35648 incremental_pipeline.cc:465] Finding good initial image pair\nI20261215 10:44:40.837198 35648 incremental_pipeline.cc:472] => No good initial image pair found.\nI20261215 10:44:40.837304 35648 incremental_pipeline.cc:800] Discarding reconstruction due to no initial pair\nI20261215 10:44:40.837359 35648 incremental_pipeline.cc:442] => Relaxing the initialization constraints.\nI20261215 10:44:40.837455 35648 incremental_pipeline.cc:465] Finding good initial image pair\nI20261215 10:44:40.843838 35648 incremental_pipeline.cc:472] => No good initial image pair found.\nI20261215 10:44:40.843924 35648 incremental_pipeline.cc:800] Discarding reconstruction due to no initial pair\nI20261215 10:44:40.843973 35648 timer.cc:90] Elapsed time: 0.000 [minutes]\nE20261215 10:44:40.844015 35648 sfm.cc:310] Failed to create any sparse model",
+        "registeredImages": 0,
+        "requiredImages": 7,
+        "registrationGatePassed": false,
+        "seconds": 70.735,
+        "sourceDatabaseUnchanged": true
+      },
+      "models": [],
+      "verifiedPairs": [
+        {
+          "first": "0004.jpg",
+          "second": "0005.jpg",
+          "inlier_matches": 87
+        }
+      ]
+    },
+    {
+      "run": "local_data\\test_runs\\stage2_learned_20261215\\aliked_lightglue_foreground",
+      "report": {
+        "kind": "learned_correspondence_sfm_diagnostic",
+        "status": "insufficient_registration",
+        "steps": [
+          {
+            "name": "01_aliked_cpu",
+            "command": [
+              "C:\\Users\\new pc\\object_3d_scanner\\.tools\\colmap-4.2.1\\bin\\colmap.exe",
+              "feature_extractor",
+              "--database_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_lightglue_foreground\\database.db",
+              "--image_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_lightglue_foreground\\images",
+              "--ImageReader.camera_model",
+              "SIMPLE_RADIAL",
+              "--ImageReader.single_camera",
+              "1",
+              "--FeatureExtraction.type",
+              "ALIKED_N16ROT",
+              "--FeatureExtraction.use_gpu",
+              "0",
+              "--FeatureExtraction.num_threads",
+              "1",
+              "--FeatureExtraction.max_image_size",
+              "1280",
+              "--AlikedExtraction.max_num_features",
+              "2048",
+              "--AlikedExtraction.n16rot_model_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\.tools\\feature-models\\aliked-n16rot.onnx",
+              "--ImageReader.mask_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_lightglue_foreground\\feature_masks"
+            ],
+            "log": "01_aliked_cpu.log",
+            "seconds": 48.328,
+            "exit_code": 0,
+            "sampled_peak_tree_rss_MiB": 4756.11,
+            "sampled_cpu_seconds": 47.078,
+            "sampling_interval_seconds": 0.25,
+            "native_logs": []
+          },
+          {
+            "name": "02_lightglue_cpu",
+            "command": [
+              "C:\\Users\\new pc\\object_3d_scanner\\.tools\\colmap-4.2.1\\bin\\colmap.exe",
+              "exhaustive_matcher",
+              "--database_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_lightglue_foreground\\database.db",
+              "--FeatureMatching.type",
+              "ALIKED_LIGHTGLUE",
+              "--FeatureMatching.use_gpu",
+              "0",
+              "--FeatureMatching.num_threads",
+              "1",
+              "--AlikedMatching.lightglue_model_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\.tools\\feature-models\\aliked-lightglue.onnx"
+            ],
+            "log": "02_lightglue_cpu.log",
+            "seconds": 22.203,
+            "exit_code": 0,
+            "sampled_peak_tree_rss_MiB": 231.59,
+            "sampled_cpu_seconds": 21.547,
+            "sampling_interval_seconds": 0.25,
+            "native_logs": []
+          },
+          {
+            "name": "03_sparse",
+            "command": [
+              "C:\\Users\\new pc\\object_3d_scanner\\.tools\\colmap-4.2.1\\bin\\colmap.exe",
+              "mapper",
+              "--database_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_lightglue_foreground\\database.db",
+              "--image_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_lightglue_foreground\\images",
+              "--output_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_lightglue_foreground\\sparse",
+              "--Mapper.num_threads",
+              "1"
+            ],
+            "log": "03_sparse.log",
+            "seconds": 0.547,
+            "exit_code": 0,
+            "sampled_peak_tree_rss_MiB": 59.41,
+            "sampled_cpu_seconds": 0.188,
+            "sampling_interval_seconds": 0.25,
+            "native_logs": []
+          }
+        ],
+        "extractor": "aliked",
+        "matcher": "LIGHTGLUE",
+        "cpuThreads": 1,
+        "geometrySynthesised": false,
+        "glbPublished": false,
+        "note": "Feature/match models do not generate images, viewpoints or a replacement 3D object.",
+        "featureMasks": {
+          "scope": "COLMAP feature extraction only; not dense masking or automatic segmentation",
+          "coordinates": "EXIF-corrected displayed original image",
+          "masks": [
+            {
+              "source": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\user_checks\\stage2_eight_foreground_20261214_v2\\object_masks\\0001.jpg.png",
+              "source_sha256": "c6f88a4e75ba5bd61b7dbc098cbd84cec4565ee19f093a19e8a673342f6a6a21",
+              "original_image": "0001.jpg",
+              "prepared_image": "0000.jpg",
+              "mask_file": "0000.jpg.png",
+              "prepared_size": [
+                960,
+                1280
+              ],
+              "foreground_fraction": 0.5001604899043132,
+              "prepared_sha256": "d70377f37cac7db3c2651637a77fabe0084a32f809d42b6ab38e037874b14bc8"
+            },
+            {
+              "source": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\user_checks\\stage2_eight_foreground_20261214_v2\\object_masks\\0002.jpg.png",
+              "source_sha256": "c4611efe422fd7a5243237fa345bfe611342664a10a204d79c0bdb15f51dd927",
+              "original_image": "0002.jpg",
+              "prepared_image": "0001.jpg",
+              "mask_file": "0001.jpg.png",
+              "prepared_size": [
+                960,
+                1280
+              ],
+              "foreground_fraction": 0.09291073790480914,
+              "prepared_sha256": "8a168e7fc97cd12e2d5b44df39dbf4eea1b84e4d0bd1a7cd60da7df710363464"
+            },
+            {
+              "source": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\user_checks\\stage2_eight_foreground_20261214_v2\\object_masks\\0003.jpg.png",
+              "source_sha256": "e2f0da58f2d3ed12bcdbe14c560a39dff2ce61fdd9776750687a6a9dce4144ab",
+              "original_image": "0003.jpg",
+              "prepared_image": "0002.jpg",
+              "mask_file": "0002.jpg.png",
+              "prepared_size": [
+                960,
+                1280
+              ],
+              "foreground_fraction": 0.5189661447031227,
+              "prepared_sha256": "f5c5b98ebbf94fe1526a95ee14c9738825d24c31ce492b8c4a645ebc931b1ca8"
+            },
+            {
+              "source": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\user_checks\\stage2_eight_foreground_20261214_v2\\object_masks\\0004.jpg.png",
+              "source_sha256": "f43c6f84cdfbf2146d674d3f0d6b35a6888f4f06d6fcdcd6e744f4832abc1ecb",
+              "original_image": "0004.jpg",
+              "prepared_image": "0003.jpg",
+              "mask_file": "0003.jpg.png",
+              "prepared_size": [
+                960,
+                1280
+              ],
+              "foreground_fraction": 0.0978332086872507,
+              "prepared_sha256": "b231ac716eb080fc648e0ac49ef32db5640884f8e80f673704e3f77de72b784b"
+            },
+            {
+              "source": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\user_checks\\stage2_eight_foreground_20261214_v2\\object_masks\\0005.jpg.png",
+              "source_sha256": "2df3ea3358efc004226a9487c32e8a6c650136e9bc2d62c8ab7d6c604d183f6c",
+              "original_image": "0005.jpg",
+              "prepared_image": "0004.jpg",
+              "mask_file": "0004.jpg.png",
+              "prepared_size": [
+                960,
+                1280
+              ],
+              "foreground_fraction": 0.13609939459462253,
+              "prepared_sha256": "bd6b0a561302a98dfa532f7655f9cc854c1ee41839ab675b74ac54e08fe85385"
+            },
+            {
+              "source": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\user_checks\\stage2_eight_foreground_20261214_v2\\object_masks\\0006.jpg.png",
+              "source_sha256": "310fb2f8ab02097afbd4891165a310d4acd9270f471845d98115a3bf947a766d",
+              "original_image": "0006.jpg",
+              "prepared_image": "0005.jpg",
+              "mask_file": "0005.jpg.png",
+              "prepared_size": [
+                960,
+                1280
+              ],
+              "foreground_fraction": 0.10565410453737574,
+              "prepared_sha256": "9ceac346b3381da295d714647ef8f6d7b0a927c965a75d37ed7cf384e5f1f886"
+            },
+            {
+              "source": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\user_checks\\stage2_eight_foreground_20261214_v2\\object_masks\\0007.jpg.png",
+              "source_sha256": "90168e9c938466b3bc4fe1d88e01611161a1c10f5b9a947040f413684d1f3853",
+              "original_image": "0007.jpg",
+              "prepared_image": "0006.jpg",
+              "mask_file": "0006.jpg.png",
+              "prepared_size": [
+                960,
+                1280
+              ],
+              "foreground_fraction": 0.11103875072333479,
+              "prepared_sha256": "0bf4ce69f62e3c62fb83505ffb1f66cd7d31d5e02189ca93e906c205fff4acb8"
+            },
+            {
+              "source": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\user_checks\\stage2_eight_foreground_20261214_v2\\object_masks\\0008.jpg.png",
+              "source_sha256": "e795036619f4ab0dc8f732649c32755229a3794c961fddcaa3846ce901c8e40b",
+              "original_image": "0008.jpg",
+              "prepared_image": "0007.jpg",
+              "mask_file": "0007.jpg.png",
+              "prepared_size": [
+                960,
+                1280
+              ],
+              "foreground_fraction": 0.14698832783082233,
+              "prepared_sha256": "9df4472a3ef853a8695898e85b85780fc9ba70784251101a319d791e47517697"
+            }
+          ]
+        },
+        "imageCount": 8,
+        "registeredImages": 2,
+        "requiredImages": 7,
+        "registrationGatePassed": false,
+        "seconds": 75.891
+      },
+      "models": [
+        {
+          "registered_images": 2,
+          "images": [
+            "0004.jpg",
+            "0007.jpg"
+          ],
+          "sparse_points": 30,
+          "mean_reprojection_error_px": 0.663562757593067
+        }
+      ],
+      "verifiedPairs": [
+        {
+          "first": "0004.jpg",
+          "second": "0005.jpg",
+          "inlier_matches": 59
+        },
+        {
+          "first": "0000.jpg",
+          "second": "0002.jpg",
+          "inlier_matches": 56
+        },
+        {
+          "first": "0003.jpg",
+          "second": "0006.jpg",
+          "inlier_matches": 44
+        },
+        {
+          "first": "0004.jpg",
+          "second": "0007.jpg",
+          "inlier_matches": 38
+        },
+        {
+          "first": "0005.jpg",
+          "second": "0007.jpg",
+          "inlier_matches": 25
+        },
+        {
+          "first": "0002.jpg",
+          "second": "0005.jpg",
+          "inlier_matches": 22
+        },
+        {
+          "first": "0001.jpg",
+          "second": "0003.jpg",
+          "inlier_matches": 21
+        },
+        {
+          "first": "0001.jpg",
+          "second": "0004.jpg",
+          "inlier_matches": 15
+        }
+      ]
+    },
+    {
+      "run": "local_data\\test_runs\\stage2_learned_20261215\\aliked_fixed_intrinsics",
+      "report": {
+        "kind": "mapper_only_diagnostic",
+        "status": "insufficient_registration",
+        "steps": [
+          {
+            "name": "01_mapper",
+            "command": [
+              "C:\\Users\\new pc\\object_3d_scanner\\.tools\\colmap-4.2.1\\bin\\colmap.exe",
+              "mapper",
+              "--database_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_fixed_intrinsics\\database.db",
+              "--image_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_fixed_intrinsics\\images",
+              "--output_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_fixed_intrinsics\\sparse",
+              "--Mapper.num_threads",
+              "1",
+              "--Mapper.ba_refine_focal_length",
+              "0",
+              "--Mapper.ba_refine_extra_params",
+              "0"
+            ],
+            "log": "01_mapper.log",
+            "seconds": 0.562,
+            "exit_code": 0,
+            "sampled_peak_tree_rss_MiB": 59.09,
+            "sampled_cpu_seconds": 0.312,
+            "sampling_interval_seconds": 0.25,
+            "native_logs": []
+          }
+        ],
+        "sourceRun": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_lightglue_foreground",
+        "intrinsicsFixedToExifInitialisation": true,
+        "cameraGateLowered": false,
+        "glbPublished": false,
+        "registeredImages": 3,
+        "requiredImages": 7,
+        "registrationGatePassed": false,
+        "seconds": 0.796,
+        "sourceDatabaseUnchanged": true
+      },
+      "models": [
+        {
+          "registered_images": 3,
+          "images": [
+            "0004.jpg",
+            "0005.jpg",
+            "0007.jpg"
+          ],
+          "sparse_points": 31,
+          "mean_reprojection_error_px": 0.9737033849211966
+        }
+      ],
+      "verifiedPairs": [
+        {
+          "first": "0004.jpg",
+          "second": "0005.jpg",
+          "inlier_matches": 59
+        },
+        {
+          "first": "0000.jpg",
+          "second": "0002.jpg",
+          "inlier_matches": 56
+        },
+        {
+          "first": "0003.jpg",
+          "second": "0006.jpg",
+          "inlier_matches": 44
+        },
+        {
+          "first": "0004.jpg",
+          "second": "0007.jpg",
+          "inlier_matches": 38
+        },
+        {
+          "first": "0005.jpg",
+          "second": "0007.jpg",
+          "inlier_matches": 25
+        },
+        {
+          "first": "0002.jpg",
+          "second": "0005.jpg",
+          "inlier_matches": 22
+        },
+        {
+          "first": "0001.jpg",
+          "second": "0003.jpg",
+          "inlier_matches": 21
+        },
+        {
+          "first": "0001.jpg",
+          "second": "0004.jpg",
+          "inlier_matches": 15
+        }
+      ]
+    },
+    {
+      "run": "local_data\\test_runs\\stage2_learned_20261215\\aliked_global_fixed_intrinsics",
+      "report": {
+        "kind": "mapper_only_diagnostic",
+        "status": "insufficient_registration",
+        "steps": [
+          {
+            "name": "01_global_mapper",
+            "command": [
+              "C:\\Users\\new pc\\object_3d_scanner\\.tools\\colmap-4.2.1\\bin\\colmap.exe",
+              "global_mapper",
+              "--database_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_global_fixed_intrinsics\\database.db",
+              "--image_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_global_fixed_intrinsics\\images",
+              "--output_path",
+              "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_global_fixed_intrinsics\\sparse",
+              "--GlobalMapper.num_threads",
+              "1",
+              "--GlobalMapper.gp_use_gpu",
+              "0",
+              "--GlobalMapper.ba_ceres_use_gpu",
+              "0",
+              "--GlobalMapper.ba_refine_focal_length",
+              "0",
+              "--GlobalMapper.ba_refine_extra_params",
+              "0"
+            ],
+            "log": "01_global_mapper.log",
+            "seconds": 0.563,
+            "exit_code": 0,
+            "sampled_peak_tree_rss_MiB": 62.82,
+            "sampled_cpu_seconds": 0.219,
+            "sampling_interval_seconds": 0.25,
+            "native_logs": []
+          }
+        ],
+        "sourceRun": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\stage2_learned_20261215\\aliked_lightglue_foreground",
+        "intrinsicsFixedToExifInitialisation": true,
+        "cameraGateLowered": false,
+        "glbPublished": false,
+        "registeredImages": 4,
+        "requiredImages": 7,
+        "registrationGatePassed": false,
+        "seconds": 0.766,
+        "sourceDatabaseUnchanged": true
+      },
+      "models": [
+        {
+          "registered_images": 4,
+          "images": [
+            "0001.jpg",
+            "0003.jpg",
+            "0004.jpg",
+            "0006.jpg"
+          ],
+          "sparse_points": 3,
+          "mean_reprojection_error_px": 3.3647748292445405e-09
+        }
+      ],
+      "verifiedPairs": [
+        {
+          "first": "0004.jpg",
+          "second": "0005.jpg",
+          "inlier_matches": 59
+        },
+        {
+          "first": "0000.jpg",
+          "second": "0002.jpg",
+          "inlier_matches": 56
+        },
+        {
+          "first": "0003.jpg",
+          "second": "0006.jpg",
+          "inlier_matches": 44
+        },
+        {
+          "first": "0004.jpg",
+          "second": "0007.jpg",
+          "inlier_matches": 38
+        },
+        {
+          "first": "0005.jpg",
+          "second": "0007.jpg",
+          "inlier_matches": 25
+        },
+        {
+          "first": "0002.jpg",
+          "second": "0005.jpg",
+          "inlier_matches": 22
+        },
+        {
+          "first": "0001.jpg",
+          "second": "0003.jpg",
+          "inlier_matches": 21
+        },
+        {
+          "first": "0001.jpg",
+          "second": "0004.jpg",
+          "inlier_matches": 15
+        }
+      ]
+    }
+  ],
+  "sourceHashes": {
+    "0001.jpg": "2933fb778d3afb5d302ee93676ef10704dca135a17314e5299522ede018e06fd",
+    "0002.jpg": "50a610dc3deae397948f236ef194680a9efe5f72c6cab8587bae48cb31e56fc1",
+    "0003.jpg": "f20b593e8825d026256cb4dbb2be7e5ad9f2de0642de410f02c867c50905f7e3",
+    "0004.jpg": "9b61c7521c4cfde990cd6a02257912f0250b84b62dc4ea12e2fd296e11c42e00",
+    "0005.jpg": "1ef17ec4f84292c4d45641fe822c78b5a5afacd52b72a6bc72366ecce370a27b",
+    "0006.jpg": "4fb4bc7f66afd92a63256ac627e666fece5d287dbce8c3dee275af9924031645",
+    "0007.jpg": "03b104d3d3cf924b3c488ae4734a7b9c1b786fd9976609064cc1aab891521e81",
+    "0008.jpg": "1406079b8a12b618e5920667c2baf3b3747c601ef136f95287b3d03af16b9a4f"
+  },
+  "nextStageAuthorisation": "User selected independent stage 3 testing with labelled public GLB; stage 2 remains FAIL.",
+  "sourceHashesUnchanged": true
+}

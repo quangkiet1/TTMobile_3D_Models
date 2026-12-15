@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-13",
+  "timezone": "Asia/Saigon",
+  "stage": 2,
+  "status": "incomplete_analysis_reported",
+  "requirements": {
+    "manual_photos_maximum": 9,
+    "video_user_recordings": 1,
+    "video_algorithm_may_use_more_than_9_frames": true,
+    "report_before_video_implementation": true
+  },
+  "input": {
+    "photos": 8,
+    "dimensions_each": [3048, 4064],
+    "total_original_bytes": 51689786,
+    "all_sha256_match_saved_phone_manifest": true,
+    "source_modified": false
+  },
+  "sfm": {
+    "default_retained_registered_cameras": 0,
+    "detail_separate_models_original_photo_numbers": [[2, 3, 4], [5, 6, 7]],
+    "detail_largest_registered_model": 3,
+    "detail_unregistered_original_photos": [1, 8],
+    "verified_pairs_each_run": 7,
+    "zero_inlier_pairs_in_both_runs": 21,
+    "all_pairs_audited": 28,
+    "openmvs_dense_reached": false,
+    "user_glb_created": false
+  },
+  "diagnostic_roi": {
+    "kind": "approximate_manual_phone_polygons_not_ground_truth",
+    "used_as_reconstruction_mask": false,
+    "pair_2_3_detail_inliers": 275,
+    "pair_2_3_both_endpoints_outside_roi": 269,
+    "pair_5_6_detail_inliers": 196,
+    "pair_5_6_both_endpoints_outside_roi": 148,
+    "note": "Inside a phone ROI does not prove a correct object feature; outside may include hand, background or missed object border."
+  },
+  "sharpness": {
+    "method": "Visual native-pixel crops and Gaussian(0.5) plus Laplacian variance at 768x1024",
+    "calibrated_blur_classifier": false,
+    "suspected_softer_regions_original_photos": [5, 6, 8],
+    "severe_motion_blur_proven": false,
+    "note": "Texture, noise and reflection confound edge metrics. Blur alone does not explain the disconnected graph."
+  },
+  "manual_9_photo_proposal": {
+    "azimuth_degrees": [0, 40, 80, 120, 160, 200, 240, 280, 320],
+    "elevation_downward_degrees": [15, 25],
+    "new_9_photo_set_available": false,
+    "openmvs_validated_with_9_user_photos": false,
+    "success_guaranteed": false,
+    "app_cap_implemented": false
+  },
+  "video_proposal": {
+    "seconds": [30, 45],
+    "initial_candidate_frames_per_second": [2, 3],
+    "proposed_selected_frames": [24, 60],
+    "implemented": false,
+    "new_dependencies_installed": false,
+    "new_api_added": false,
+    "performance_measured": false
+  },
+  "evidence": [
+    "local_data/runs/unity_stage2_user_phone_20261213/report.json",
+    "local_data/runs/unity_stage2_user_phone_20261213/03_sparse.log",
+    "local_data/user_checks/unity_stage2_20261213/detail_audit/sfm_audit.json",
+    "local_data/user_checks/eight_photo_analysis_20261213/analysis.json",
+    "local_data/user_checks/eight_photo_analysis_20261213/pairs.csv",
+    "local_data/user_checks/eight_photo_analysis_20261213/roi_contact.jpg",
+    "local_data/user_checks/eight_photo_analysis_20261213/matches_2_3.png",
+    "local_data/user_checks/eight_photo_analysis_20261213/matches_5_6.png",
+    "local_data/user_checks/eight_photo_analysis_20261213/focus_8_edge.png"
+  ],
+  "report": "docs/lo-trinh-unity/phan-tich-8-anh-va-phuong-an-9-anh-video.md",
+  "stage3_started": false
+}

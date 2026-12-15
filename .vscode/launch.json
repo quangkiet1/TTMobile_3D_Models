@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Android + backend tu dong",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "flutterMode": "debug",
+      "preLaunchTask": "dev: backend + USB (tu dong)",
+      "toolArgs": ["--dart-define=BACKEND_URL=http://127.0.0.1:8001"]
+    }
+  ]
+}

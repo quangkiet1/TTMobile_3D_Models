@@ -1,0 +1,182 @@
+{
+  "info": {
+    "name": "Object 3D Scanner — FastAPI local",
+    "description": "Run API and worker in two terminals. Send requests in order. In request 02, select 8–9 real JPG/PNG images under Body > form-data > files (File). Each POST starts a new reconstruction; use request 03 to poll the existing scan. No images are bundled in this collection. Manual input is capped at nine; video uses one clip and may produce 12–60 server-selected frames. Choose either image upload or video upload, then poll status.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8001",
+      "type": "string"
+    },
+    {
+      "key": "scanId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 — Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('API responds 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  pm.test('Reconstruction worker is online', () => pm.expect(pm.response.json().workerOnline).to.eql(true));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 — Upload images (choose files first)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/scans",
+        "description": "Body > form-data: name is Text; files is File. Select 8–9 different JPG/PNG photos of the same object. Do not manually add Content-Type: Postman generates the multipart boundary. After HTTP 202 the script stores scanId in this collection.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "name",
+              "value": "Vat the thu nghiem",
+              "type": "text"
+            },
+            {
+              "key": "files",
+              "type": "file",
+              "src": []
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset('scanId');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Images accepted: 202', () => pm.response.to.have.status(202));",
+              "if (pm.response.code === 202) {",
+              "  const scan = pm.response.json();",
+              "  pm.test('Response has scanId', () => pm.expect(scan.scanId).to.be.a('string').and.not.empty);",
+              "  pm.collectionVariables.set('scanId', scan.scanId);",
+              "  console.log('Saved scanId:', scan.scanId, 'status:', scan.status);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 — Scan status (repeat this GET)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/scans/{{scanId}}",
+        "description": "Send repeatedly until completed or failed. Repeating GET does not start another reconstruction. If failed, inspect error.code/message and the worker log."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Scan found: 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const scan = pm.response.json();",
+              "  pm.test('Known state', () => pm.expect(scan.status).to.be.oneOf(['queued', 'processing', 'completed', 'failed']));",
+              "  console.log('Scan:', scan.status, 'stage:', scan.stage, 'error:', scan.error);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 — Download GLB (after completed)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "model/gltf-binary"
+          }
+        ],
+        "url": "{{baseUrl}}/scans/{{scanId}}/model",
+        "description": "Only send after status completed. Save the response to a .glb file. HTTP 409 means the scan has not completed successfully."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Model ready: 200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  pm.test('GLB content type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('model/gltf-binary'));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 — Upload ONE video (alternative to images)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/scans/video",
+        "description": "Body > form-data: name is Text; file is File, choose exactly one MP4/MOV. Maximum 60 seconds, 250 MiB, 4K. API queues original video; worker chooses frames. After 202 repeat request 03. A queued video has imageCount=0 until frames are selected. No scan success is implied by upload acceptance.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "name",
+              "value": "Vat the tu mot video",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": []
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Video accepted: 202', () => pm.response.to.have.status(202));",
+              "if (pm.response.code === 202) { pm.collectionVariables.set('scanId', pm.response.json().scanId); pm.test('Source is video', () => pm.expect(pm.response.json().source).to.eql('video')); }"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

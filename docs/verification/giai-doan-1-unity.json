@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-13",
+  "timezone": "Asia/Saigon",
+  "stage": 1,
+  "plan": "Revised Flutter-FastAPI-OpenMVS-Unity",
+  "status": "completed",
+  "changes": [
+    "lib/screens/home_screen.dart",
+    "test/widget_test.dart",
+    "README.md",
+    "docs/lo-trinh-unity/giai-doan-1.md"
+  ],
+  "automated": {
+    "flutter_analyze": "No issues found",
+    "flutter_analyze_seconds": 84.8,
+    "flutter_tests_passed": 37,
+    "flutter_test_seconds_approx": 7,
+    "backend_tests_rerun": false
+  },
+  "apk": {
+    "path": "build/app/outputs/flutter-apk/app-debug.apk",
+    "entrypoint": "lib/main.dart",
+    "mode": "debug",
+    "abi": "arm64-v8a",
+    "bytes": 124812821,
+    "sha256": "8272ff58195bcaae1f20e9fb6a4b74c9ef8e7f9bc985416636f4c19276c6f120",
+    "build_seconds": 42.9,
+    "installed_hash_matches": true
+  },
+  "device": {
+    "model": "TECNO CM5",
+    "android": 16,
+    "api": 36,
+    "installed_with_adb_r": true,
+    "app_running": true,
+    "home_observed_after_user_unlock": true,
+    "buttons_observed": [
+      "Quét bằng camera",
+      "Tạo 3D từ ảnh"
+    ],
+    "draft_count": 8,
+    "all_original_photo_hashes_unchanged": true,
+    "settings_and_current_request_unchanged": true
+  },
+  "backup": {
+    "path": "local_data/device_backups/20261212T170056363522Z/app_flutter.tar",
+    "bytes": 177383424,
+    "verified": true
+  },
+  "evidence": [
+    "build/stage7/unity_stage1_home_verified.png",
+    "local_data/user_checks/unity_stage1_20261213/before_install.json",
+    "local_data/user_checks/unity_stage1_20261213/updated_apk.json"
+  ],
+  "limitations": [
+    "Unity not installed or integrated",
+    "Existing viewer remains WebView",
+    "No user object GLB generated in stage 1",
+    "Camera/gallery end-to-end revalidation belongs to revised stage 4",
+    "Kotlin 2.4.10 toolchain warning remains"
+  ],
+  "stage2_started": false,
+  "latest_retest": {
+    "date": "2026-12-15",
+    "status": "PASS",
+    "report": "docs/verification/retest-giai-doan-1-20261215.json"
+  }
+}

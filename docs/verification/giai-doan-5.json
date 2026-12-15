@@ -1,0 +1,241 @@
+{
+  "date": "2026-12-11",
+  "timezone": "Asia/Saigon",
+  "stage": 5,
+  "stack": {
+    "python": "3.12.10",
+    "fastapi": "0.167.0",
+    "uvicorn": "0.56.0",
+    "starlette": "1.10.0",
+    "pydantic": "2.14.4",
+    "python-multipart": "0.0.34",
+    "httpx2": "2.18.1",
+    "pytest": "9.2.0"
+  },
+  "automated": {
+    "backend_tests_passed": 24,
+    "backend_test_seconds": 10.89,
+    "warnings": 0,
+    "pip_check": "No broken requirements found",
+    "compileall": "passed",
+    "photogrammetry_self_check": {
+      "empty_images_rejected": true,
+      "duplicate_only_images_rejected": true,
+      "corrupt_jpeg_rejected": true,
+      "actual_textured_glb_accepted": true,
+      "truncated_glb_rejected": true,
+      "external_texture_glb_rejected": true,
+      "geometry_indices_uv_unchanged": true
+    }
+  },
+  "architecture": {
+    "queue": "SQLite WAL",
+    "api_processes": 1,
+    "reconstruction_workers": 1,
+    "max_pending_including_processing": 3,
+    "cpu_threads": 2,
+    "max_side": 1280
+  },
+  "http_end_to_end": {
+    "input_dataset": "openMVG ImageDataset_SceauxCastle original public photographs",
+    "input_count": 11,
+    "uploaded_original_sha256_verified": true,
+    "post_status": 202,
+    "post_seconds": 0.609,
+    "success_scan_id": "c3b36a5c-ad80-428c-aa22-bdc4d0eef198",
+    "timeline": [
+      {
+        "seconds": 0.016,
+        "status": "queued",
+        "stage": null,
+        "poll_seconds": 0.0
+      },
+      {
+        "seconds": 1.047,
+        "status": "processing",
+        "stage": "preparing_images",
+        "poll_seconds": 0.016
+      },
+      {
+        "seconds": 6.172,
+        "status": "processing",
+        "stage": "01_features",
+        "poll_seconds": 0.016
+      },
+      {
+        "seconds": 22.469,
+        "status": "processing",
+        "stage": "02_matching",
+        "poll_seconds": 0.016
+      },
+      {
+        "seconds": 52.016,
+        "status": "processing",
+        "stage": "03_sparse",
+        "poll_seconds": 0.016
+      },
+      {
+        "seconds": 61.188,
+        "status": "processing",
+        "stage": "05_undistort",
+        "poll_seconds": 0.016
+      },
+      {
+        "seconds": 62.219,
+        "status": "processing",
+        "stage": "07_import_mvs",
+        "poll_seconds": 0.016
+      },
+      {
+        "seconds": 63.25,
+        "status": "processing",
+        "stage": "08_dense_cpu",
+        "poll_seconds": 0.031
+      },
+      {
+        "seconds": 231.359,
+        "status": "processing",
+        "stage": "09_mesh",
+        "poll_seconds": 0.015
+      },
+      {
+        "seconds": 243.688,
+        "status": "processing",
+        "stage": "10_texture_glb",
+        "poll_seconds": 0.0
+      },
+      {
+        "seconds": 260.0,
+        "status": "processing",
+        "stage": "validating_model",
+        "poll_seconds": 0.016
+      },
+      {
+        "seconds": 261.047,
+        "status": "completed",
+        "stage": "validating_model",
+        "poll_seconds": 0.016
+      }
+    ],
+    "pipeline_seconds": 259.078,
+    "worker_seconds": 259.987,
+    "registered_images": 11,
+    "max_sampled_step_tree_rss_MiB": 757.18,
+    "model": {
+      "bytes": 6095228,
+      "sha256": "d48305d449c285ac90d788eec61d42ee4dc70a68ab5590554aa35cfcb4995172",
+      "vertices": 56414,
+      "triangles": 99941,
+      "textured_primitives": 1,
+      "embedded_textures": {
+        "0": {
+          "dimensions": [
+            2048,
+            2048
+          ],
+          "format": "PNG"
+        }
+      },
+      "mesh_local_bounds": [
+        [
+          -5.523262023925781,
+          -2.75386905670166,
+          3.654878854751587
+        ],
+        [
+          4.144267559051514,
+          2.653759479522705,
+          12.69925594329834
+        ]
+      ],
+      "note": "Structural check only; visual quality and coverage require inspection.",
+      "url": "/scans/c3b36a5c-ad80-428c-aa22-bdc4d0eef198/model"
+    },
+    "download_sha256_matches": true,
+    "range_download_status": 206,
+    "unknown_scan_status": 404,
+    "api_restart_preserves_result_and_download": true,
+    "negative_test": {
+      "scan": {
+        "scanId": "e5127a5e-b742-4fef-ab5f-5924662ebc63",
+        "name": "Negative test: no visual features",
+        "status": "failed",
+        "imageCount": 8,
+        "createdAt": "2026-12-11T06:04:16.413445+00:00",
+        "startedAt": "2026-12-11T06:04:16.776449+00:00",
+        "finishedAt": "2026-12-11T06:04:21.227172+00:00",
+        "stage": "03_sparse",
+        "error": {
+          "code": "PIPELINE_FAILED",
+          "message": "Pipeline dựng 3D thất bại. Xem pipeline.log và work/report.json trong thư mục phiên trên máy chủ."
+        },
+        "model": null
+      },
+      "timeline": [
+        {
+          "seconds": 0.015,
+          "status": "queued",
+          "stage": null,
+          "poll_seconds": 0.015
+        },
+        {
+          "seconds": 1.031,
+          "status": "processing",
+          "stage": "preparing_images",
+          "poll_seconds": 0.0
+        },
+        {
+          "seconds": 4.109,
+          "status": "processing",
+          "stage": "02_matching",
+          "poll_seconds": 0.015
+        },
+        {
+          "seconds": 5.125,
+          "status": "failed",
+          "stage": "03_sparse",
+          "poll_seconds": 0.0
+        }
+      ],
+      "note": "Generated flat images test failure reporting only"
+    },
+    "health_after_api_restart": {
+      "status": "ok",
+      "workerOnline": false,
+      "counts": {
+        "completed": 1,
+        "failed": 1
+      },
+      "limits": {
+        "minPhotos": 8,
+        "maxPhotos": 150,
+        "maxFileBytes": 52428800,
+        "maxBatchBytes": 524288000,
+        "maxPixels": 60000000,
+        "maxPending": 3
+      }
+    }
+  },
+  "khronos_validator": {
+    "version": "2.0.0-dev.3.10",
+    "issues": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 0,
+      "numHints": 0,
+      "messages": [],
+      "truncated": false
+    }
+  },
+  "local_evidence": {
+    "smoke": "local_data/backend_smoke/20261211T055953494253Z/report.json",
+    "pipeline": "local_data/backend/scans/c3b36a5c-ad80-428c-aa22-bdc4d0eef198/work/report.json"
+  },
+  "limits": [
+    "No Flutter integration in stage 5",
+    "No phone-to-backend/LAN test yet",
+    "No visual review of this new GLB; structural and Khronos checks passed",
+    "Small single-host local deployment; no auth, automatic retention or distributed queue",
+    "Not load-tested with 150 photos; reconstruction quality on user object photos remains unverified"
+  ]
+}

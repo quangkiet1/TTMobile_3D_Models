@@ -1,0 +1,120 @@
+{
+  "date": "2026-12-13",
+  "timezone": "Asia/Saigon",
+  "stage": 2,
+  "plan": "Revised Flutter-FastAPI-OpenMVS-Unity",
+  "status": "incomplete_existing_eight_photos_foreground_trials_failed",
+  "latest_foreground_probe": "docs/verification/giai-doan-2-8-anh-20261214.json",
+  "latest_implementation": "docs/verification/giai-doan-2-9-anh-video.json",
+  "latest_analysis": "docs/verification/phan-tich-8-anh-9-anh-video.json",
+  "manual_photo_requirement_maximum": 9,
+  "video_implementation_started": true,
+  "input": {
+    "user_camera_photos": 8,
+    "same_original_hashes_on_phone": true,
+    "pipeline_input_hashes_match": true,
+    "new_suitable_set_received": false
+  },
+  "standalone_run": {
+    "path": "local_data/runs/unity_stage2_user_phone_20261213",
+    "uses_flutter_fastapi_unity_for_reconstruction": false,
+    "status": "failed",
+    "seconds": 14.547,
+    "steps": [
+      {
+        "name": "01_features",
+        "seconds": 6.594,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 752.7
+      },
+      {
+        "name": "02_matching",
+        "seconds": 3.015,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 69.14
+      },
+      {
+        "name": "03_sparse",
+        "seconds": 0.562,
+        "exit_code": 1,
+        "sampled_peak_tree_rss_MiB": 58.05
+      }
+    ],
+    "max_side": 1280,
+    "threads": 2,
+    "largest_registered_model": 0,
+    "failed_step": "03_sparse",
+    "dense_mesh_texture_run": false,
+    "glb_created": false
+  },
+  "earlier_detail_probe": {
+    "settings": "1600px, DSP-SIFT affine/domain-size pooling, guided matching, two CPU threads",
+    "models": [
+      {
+        "registered_images": 3,
+        "prepared_image_names": [
+          "0001.jpg",
+          "0002.jpg",
+          "0003.jpg"
+        ],
+        "sparse_points": 58,
+        "mean_reprojection_error_px": 0.9554632357956562
+      },
+      {
+        "registered_images": 3,
+        "prepared_image_names": [
+          "0004.jpg",
+          "0005.jpg",
+          "0006.jpg"
+        ],
+        "sparse_points": 93,
+        "mean_reprojection_error_px": 0.7119385472884414
+      }
+    ],
+    "largest_registered_model": 3,
+    "required_registered": 7,
+    "isolated_prepared_images": [
+      "0000.jpg"
+    ],
+    "one_complete_model": false
+  },
+  "new_tool": {
+    "path": "tools/photogrammetry/report_sfm.py",
+    "source_database_mode": "read-only SQLite URI",
+    "writes_only_new_output": true,
+    "tests_passed": 5,
+    "test_seconds": 0.28
+  },
+  "background_cleanup": {
+    "capabilities_checked_in_pinned_openmvs": [
+      "mask-path",
+      "ignore-mask-label",
+      "estimate-segmentation",
+      "estimate-roi",
+      "crop-to-roi"
+    ],
+    "applied_to_user_mesh": false,
+    "reason": "No sufficient camera model or user mesh exists"
+  },
+  "waiting_for": "Valid user-object reconstruction not achieved; user explicitly restricted this work to the same eight photos, foreground trials at 1600 and 2048 failed, no new capture requested",
+  "suggested_input_folder": "local_data/photos/object_02",
+  "stage3_started": false,
+  "not_claimed": [
+    "Valid GLB of user object",
+    "Object-only clean mesh",
+    "Insufficient CPU performance as cause",
+    "Unity validation or completion of stage 2"
+  ],
+  "evidence": [
+    "local_data/runs/unity_stage2_user_phone_20261213/report.json",
+    "local_data/runs/unity_stage2_user_phone_20261213/inputs.json",
+    "local_data/user_checks/unity_stage2_20261213/default_audit/sfm_audit.json",
+    "local_data/user_checks/unity_stage2_20261213/detail_audit/sfm_audit.json"
+  ],
+  "latest_retest": {
+    "date": "2026-12-15",
+    "status": "FAIL",
+    "softwareStatus": "PASS",
+    "report": "docs/verification/retest-giai-doan-2-20261215.json"
+  }
+}

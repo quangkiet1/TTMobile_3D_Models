@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-12",
+  "timezone": "Asia/Saigon",
+  "request_id": "91246dfd-dc78-42c4-a819-fc1ee4dd13c2",
+  "scan_id": "c52724ec-d05b-4e09-b551-2a304167cc66",
+  "name": "Dien thoai - bo anh 12-12",
+  "input": {
+    "camera_photos": 8,
+    "dimensions": [
+      3048,
+      4064
+    ],
+    "total_bytes": 51689786,
+    "backup_photo_bytes_and_sha256_verified": true,
+    "backend_original_hashes_match": true,
+    "device_originals_retained_after_update": true
+  },
+  "connection": {
+    "cause": "API and worker were not running",
+    "fixed_by": [
+      "Started FastAPI on 127.0.0.1:8001",
+      "Started one CPU worker",
+      "adb reverse tcp:8001 tcp:8001"
+    ],
+    "health": {
+      "status": "ok",
+      "workerOnline": true,
+      "counts": {
+        "completed": 2,
+        "failed": 3
+      },
+      "capabilities": {
+        "idempotency": true,
+        "requestLookup": true
+      },
+      "limits": {
+        "minPhotos": 8,
+        "maxPhotos": 150,
+        "maxFileBytes": 52428800,
+        "maxBatchBytes": 524288000,
+        "maxPixels": 60000000,
+        "maxPending": 3
+      }
+    },
+    "phone_health_check_after_update": true,
+    "usb_required_for_current_configuration": true
+  },
+  "result": {
+    "status": "failed",
+    "model": null,
+    "pipeline_seconds": 17.61,
+    "failed_step": "03_sparse",
+    "reason": "No good initial image pair found; Failed to create any sparse model",
+    "created_at": "2026-12-12T15:41:17.237652+00:00",
+    "started_at": "2026-12-12T15:41:17.749619+00:00",
+    "finished_at": "2026-12-12T15:41:36.094182+00:00"
+  },
+  "fix": {
+    "file": "lib/services/scan_transfer_controller.dart",
+    "behavior": "Successful configuration resets a stale pre-upload connection error only when no request exists and storage is ready; retains errors of an existing failed scan",
+    "flutter_analyze": "No issues found",
+    "flutter_analyze_seconds": 46.7,
+    "flutter_tests_passed": 35,
+    "flutter_test_seconds_approx": 12,
+    "apk_build_seconds": 56.3
+  },
+  "apk": {
+    "bytes": 123632505,
+    "sha256": "28eebcbc99bffc9c659759992213c885415b66fda10487e9a49f11c476af9f45",
+    "original_photo_hashes_preserved": true
+  },
+  "backups": [
+    {
+      "path": "local_data/device_backups/20261212T153751699126Z/app_flutter.tar",
+      "bytes": 177365504
+    },
+    {
+      "path": "local_data/device_backups/20261212T154354795802Z/app_flutter.tar",
+      "bytes": 177371136
+    }
+  ],
+  "evidence": [
+    "build/stage7/user_connection_ok.png",
+    "build/stage7/user_uploading.png",
+    "build/stage7/user_failed_result.png",
+    "build/stage7/user_updated_connection_ok.png",
+    "local_data/user_checks/20261212_camera/original_manifest.json",
+    "local_data/user_checks/20261212_camera/before_install.json",
+    "local_data/backend/scans/c52724ec-d05b-4e09-b551-2a304167cc66/work/report.json"
+  ],
+  "not_claimed": [
+    "Successful 3D reconstruction from these 8 photos",
+    "Exact single cause of feature/geometry failure",
+    "Completion of stage 8"
+  ]
+}

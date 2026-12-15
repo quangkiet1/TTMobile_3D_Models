@@ -1,0 +1,158 @@
+from contextlib import asynccontextmanager
+import json
+import hashlib
+import logging
+import sqlite3
+from threading import Lock
+from typing import Annotated, Literal
+from uuid import UUID, uuid4
+
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel
+
+from .config import Settings
+from .diagnostics import saved_reconstruction_failure
+from .store import Store
+from .uploads import accept_uploads, accept_video
+
+logger = logging.getLogger(__name__)
+
+
+class ScanError(BaseModel):
+    code: str
+    message: str
+
+
+class ScanView(BaseModel):
+    scanId: str
+    name: str
+    status: Literal["queued", "processing", "completed", "failed"]
+    imageCount: int
+    source: Literal["photos", "video"] = "photos"
+    createdAt: str
+    startedAt: str | None
+    finishedAt: str | None
+    stage: str | None
+    error: ScanError | None
+    model: dict | None
+
+
+def view(row, folder=None):
+    model = json.loads(row["model"]) if row["model"] else None
+    error = json.loads(row["error"]) if row["error"] else None
+    if row["status"] == "failed" and folder is not None and error and error.get("code") in {"PIPELINE_FAILED", "INSUFFICIENT_OVERLAP"}:
+        error = saved_reconstruction_failure(folder) or error
+    if model:
+        model["url"] = f"/scans/{row['id']}/model"
+    return ScanView(scanId=row["id"], name=row["name"], status=row["status"], imageCount=row["image_count"], source=row.get("source", "photos"),
+                    createdAt=row["created_at"], startedAt=row["started_at"], finishedAt=row["finished_at"],
+                    stage=row["stage"], error=error, model=model)
+
+
+def create_app(settings=None):
+    settings = settings or Settings.from_env()
+
+    @asynccontextmanager
+    async def lifespan(app):
+        app.state.store = Store(settings)
+        yield
+
+    app = FastAPI(title="Object 3D Scanner API", version="0.6.0", lifespan=lifespan,
+                  max_body_size=settings.max_batch_bytes + 2 * 1024**2,
+                  form_limits={"max_files": settings.max_photos + 1, "max_fields": 1, "max_part_size": 1024})
+    app.state.settings = settings
+    upload_lock = Lock()
+
+    @app.exception_handler(sqlite3.Error)
+    async def database_error(request: Request, error: sqlite3.Error):
+        logger.error("Queue database unavailable: %s", error)
+        return JSONResponse(status_code=503, content={"detail": {"code": "QUEUE_UNAVAILABLE", "message": "Không truy cập được hàng đợi. Kiểm tra dung lượng, quyền ghi và log máy chủ rồi thử lại."}}, headers={"Retry-After": "5"})
+
+    def get(scan_id):
+        row = app.state.store.get(scan_id)
+        if not row:
+            raise HTTPException(404, detail={"code": "SCAN_NOT_FOUND", "message": "Không tìm thấy phiên dựng 3D."})
+        return row
+
+    @app.get("/health")
+    def health():
+        data_id = hashlib.sha256(str(settings.data_dir).casefold().encode()).hexdigest()[:16]
+        return {"status": "ok", "service": "object_3d_scanner", "dataId": data_id,
+                **app.state.store.health(), "capabilities": {"idempotency": True, "requestLookup": True, "video": True},
+                "limits": {"minPhotos": settings.min_photos, "maxPhotos": settings.max_photos,
+                           "maxFileBytes": settings.max_file_bytes, "maxBatchBytes": settings.max_batch_bytes,
+                           "maxPixels": settings.max_pixels, "maxPending": settings.max_pending,
+                           "maxVideoBytes": settings.max_video_bytes, "maxVideoSeconds": settings.max_video_seconds,
+                           "maxVideoFrames": settings.max_video_frames}}
+
+    @app.post("/scans", status_code=202, response_model=ScanView,
+              responses={413: {"description": "Upload too large"}, 422: {"description": "Invalid images"},
+                         503: {"description": "Queue or upload validator busy"}, 507: {"description": "Low disk space"}})
+    def create_scan(files: Annotated[list[UploadFile], File(description="8–9 manual JPG/PNG photos of the same object")],
+                    name: Annotated[str, Form(min_length=1, max_length=80)] = "Vật thể",
+                    idempotency_key: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None):
+        if not upload_lock.acquire(blocking=False):
+            raise HTTPException(503, detail={"code": "UPLOAD_BUSY", "message": "Đang kiểm tra bộ ảnh khác. Hãy thử lại sau."}, headers={"Retry-After": "5"})
+        try:
+            scan_id = str(uuid4())
+            scan_id = accept_uploads(files, name, scan_id, settings, app.state.store,
+                                     str(idempotency_key) if idempotency_key else None)
+            logger.info("Scan queued id=%s photos=%s", scan_id, len(files))
+            return view(get(scan_id), settings.scan_dir(scan_id))
+        except OSError:
+            logger.exception("Could not persist upload")
+            raise HTTPException(507, detail={"code": "STORAGE_ERROR", "message": "Không lưu được bộ ảnh. Kiểm tra dung lượng và quyền ghi thư mục dữ liệu."}) from None
+        finally:
+            upload_lock.release()
+            for upload in files:
+                upload.file.close()
+
+    @app.post("/scans/video", status_code=202, response_model=ScanView)
+    def create_video(file: Annotated[list[UploadFile], File(min_length=1, max_length=1, description="Exactly one video, at most 60 seconds and 250 MiB")],
+                     name: Annotated[str, Form(min_length=1, max_length=80)] = "Vật thể",
+                     idempotency_key: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None):
+        if not upload_lock.acquire(blocking=False):
+            raise HTTPException(503, detail={"code": "UPLOAD_BUSY", "message": "Đang nhận dữ liệu khác, thử lại sau."})
+        try:
+            scan_id = accept_video(file[0], name, str(uuid4()), settings, app.state.store,
+                                   str(idempotency_key) if idempotency_key else None)
+            return view(get(scan_id), settings.scan_dir(scan_id))
+        except OSError:
+            logger.exception("Could not persist video")
+            raise HTTPException(507, detail={"code": "STORAGE_ERROR", "message": "Không lưu được video; kiểm tra dung lượng máy chủ."}) from None
+        finally:
+            upload_lock.release()
+            for upload in file:
+                upload.file.close()
+
+    @app.get("/scans/by-request/{request_id}", response_model=ScanView)
+    def get_by_request(request_id: UUID):
+        row = app.state.store.by_request(str(request_id))
+        if not row:
+            raise HTTPException(404, detail={"code": "REQUEST_NOT_FOUND", "message": "Chưa tìm thấy tác vụ của mã yêu cầu này."})
+        return view(row, settings.scan_dir(row["id"]))
+
+    @app.get("/scans/{scan_id}", response_model=ScanView)
+    def get_scan(scan_id: UUID):
+        return view(get(str(scan_id)), settings.scan_dir(scan_id))
+
+    @app.get("/scans/{scan_id}/model", response_class=FileResponse, responses={200: {"content": {"model/gltf-binary": {}}},
+                                                409: {"description": "Scan not completed"}, 410: {"description": "Model missing"}})
+    def model(scan_id: UUID):
+        row = get(str(scan_id))
+        if row["status"] != "completed":
+            raise HTTPException(409, detail={"code": "MODEL_NOT_READY", "message": "Phiên chưa hoàn tất thành công.", "status": row["status"]})
+        path = settings.scan_dir(scan_id) / "model.glb"
+        if not path.is_file():
+            raise HTTPException(410, detail={"code": "MODEL_MISSING", "message": "File mô hình không còn trên máy chủ. Hãy tạo phiên mới."})
+        metadata = json.loads(row["model"])
+        if path.stat().st_size != metadata["bytes"]:
+            raise HTTPException(410, detail={"code": "MODEL_DAMAGED", "message": "Kích thước mô hình đã thay đổi; cần tạo phiên mới."})
+        return FileResponse(path, media_type="model/gltf-binary", filename=f"{scan_id}.glb",
+                            headers={"ETag": f'"{metadata["sha256"]}"', "Cache-Control": "private, no-cache"})
+
+    return app
+
+
+app = create_app()

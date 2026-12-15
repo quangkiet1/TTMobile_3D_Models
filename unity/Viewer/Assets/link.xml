@@ -1,0 +1,4 @@
+<linker>
+  <assembly fullname="glTFast" preserve="all" />
+  <assembly fullname="Object3D.Viewer" preserve="all" />
+</linker>
