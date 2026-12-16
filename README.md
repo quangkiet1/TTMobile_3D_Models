@@ -63,6 +63,8 @@ Mô hình mẫu Box do Cesium tạo, © 2017 Cesium, CC BY 4.0. [Nguồn và gi�
 
 ## Mã nguồn trước khi đổi kiến trúc
 
+Luồng scan từ **một video qua PC LAN** đang được bổ sung trên nhánh `feature/scan-pipeline`. [Mốc 0 — khảo sát](docs/scan-pipeline-m0.md) và [Mốc 1 — server MOCK, cách chạy và kiểm thử](docs/scan-pipeline-m1.md). Mốc 1 chỉ trả GLB mẫu có nhãn MOCK để thử truyền nhận; chưa dựng 3D từ video và chưa thêm luồng video vào app. Thư viện GLB hiện có vẫn dùng ngoại tuyến như trên.
+
 Checkpoint Git `51258d5` lưu trạng thái scan/Unity/backend trước khi chuyển. `lib/legacy_scan_app.dart` giữ điểm vào Flutter cũ. Mã lịch sử trong `backend`, `unity`, `tools/photogrammetry`, `lib/screens` và các service scan được giữ để tham khảo. Các dependency của mã cũ còn trong pubspec để kiểm thử hồi quy các phần đó. Luồng khởi động hiện tại chỉ truy cập `lib/library`. Unity chỉ được include trong Gradle khi chủ động truyền `-PenableLegacyUnity`; khôi phục scanner đầy đủ cần khôi phục cả Java MainActivity từ checkpoint.
 
 [Báo cáo từng giai đoạn và kiểm thử mới ngày 17/12/2026](docs/offline-library-stages.md). [Kết quả có cấu trúc](docs/verification/offline-library-20261217.json). Các báo cáo scan trước đây thuộc kiến trúc cũ.

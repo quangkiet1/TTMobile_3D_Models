@@ -90,7 +90,9 @@ class Provider:
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(data_dir=tmp_path / "data", min_free_bytes=0, meshy_key=AUTH, meshy_allow_credits=True)
+    # Historical cloud-client tests use fake HTTP only, outside the video-only runtime.
+    return Settings(data_dir=tmp_path / "data", min_free_bytes=0, meshy_key=AUTH, meshy_allow_credits=True,
+                    pipeline_mode="real", video_only=False)
 
 
 def create(client, files, key=None):

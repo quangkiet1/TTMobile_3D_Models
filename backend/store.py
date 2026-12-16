@@ -68,7 +68,8 @@ class Store:
             pending = db.execute("SELECT count(*) FROM scans WHERE status IN ('queued','processing')").fetchone()[0]
             if pending >= self.settings.max_pending:
                 raise QueueFull()
-            config = {"max_side": self.settings.max_side, "threads": self.settings.threads}
+            config = {"max_side": self.settings.max_side, "threads": self.settings.threads,
+                      "pipeline_mode": self.settings.pipeline_mode}
             db.execute("INSERT INTO scans(id,status,name,image_count,created_at,configuration,request_id,request_hash,source) VALUES(?,?,?,?,?,?,?,?,?)",
                        (scan_id, "queued", name, count, utcnow(), json.dumps(config), request_id, request_hash, source))
         return scan_id

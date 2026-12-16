@@ -11,7 +11,7 @@ import struct
 from PIL import Image
 
 
-def validate(path, *, require_embedded=False):
+def validate(path, *, require_embedded=False, require_texture=True):
     data = path.read_bytes()
     if len(data) < 20:
         raise ValueError("GLB file is empty or truncated")
@@ -120,7 +120,7 @@ def validate(path, *, require_embedded=False):
                 bitmap.verify()
             textured += 1
     extent = [maximum[i] - minimum[i] for i in range(3)]
-    if not triangles or not textured or sum(v > 1e-8 for v in extent) < 2:
+    if not triangles or (require_texture and not textured) or sum(v > 1e-8 for v in extent) < 2:
         raise ValueError("No usable textured triangle surface in the active GLB scene")
     return {
         "file": str(path), "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),

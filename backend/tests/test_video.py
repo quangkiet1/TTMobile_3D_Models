@@ -87,7 +87,7 @@ def test_duration_and_modified_source_are_rejected(tmp_path, clips):
 
 
 def test_video_api_idempotency_separate_source_and_atomic_limits(tmp_path, clips):
-    settings = Settings(data_dir=tmp_path / "data", min_free_bytes=0)
+    settings = Settings(data_dir=tmp_path / "data", min_free_bytes=0, pipeline_mode="real")
     with TestClient(create_app(settings)) as client:
         key = "9424597e-2319-4f81-a784-a99e3039c8f9"
         def upload(name="test"):
@@ -109,10 +109,14 @@ def test_video_api_idempotency_separate_source_and_atomic_limits(tmp_path, clips
 
 @pytest.mark.parametrize("kind", ["invalid", "static"])
 def test_worker_rejects_bad_video_before_calling_sfm(tmp_path, clips, kind):
-    settings = Settings(data_dir=tmp_path / "data", min_free_bytes=0)
+    settings = Settings(data_dir=tmp_path / "data", min_free_bytes=0, pipeline_mode="real")
     with TestClient(create_app(settings)) as client:
         raw = b"invalid codec" if kind == "invalid" else clips["static"].read_bytes()
         response = client.post("/scans/video", files={"file": ("one.mp4", raw, "video/mp4")})
+        if kind == "invalid":
+            assert response.status_code == 422
+            assert not list((settings.data_dir / "scans").iterdir())
+            return
         scan_id = response.json()["scanId"]
         def forbidden(*_):
             raise AssertionError("SfM must not run for an unusable video")
@@ -125,7 +129,7 @@ def test_worker_rejects_bad_video_before_calling_sfm(tmp_path, clips, kind):
 
 
 def test_worker_records_frame_count_then_reports_real_sfm_failure(tmp_path, clips):
-    settings = Settings(data_dir=tmp_path / "data", min_free_bytes=0)
+    settings = Settings(data_dir=tmp_path / "data", min_free_bytes=0, pipeline_mode="real")
     with TestClient(create_app(settings)) as client:
         scan_id = client.post("/scans/video", files={"file": ("one.mp4", clips["moving"].read_bytes(), "video/mp4")} ).json()["scanId"]
         Worker(settings, command_factory=lambda *_: [sys.executable, "-c", "raise SystemExit(7)"]).run(once=True)
@@ -137,7 +141,7 @@ def test_worker_records_frame_count_then_reports_real_sfm_failure(tmp_path, clip
 
 
 def test_video_timeout_is_terminal_and_keeps_original(tmp_path, clips):
-    settings = Settings(data_dir=tmp_path / "data", min_free_bytes=0, video_timeout=.01)
+    settings = Settings(data_dir=tmp_path / "data", min_free_bytes=0, video_timeout=.01, pipeline_mode="real")
     with TestClient(create_app(settings)) as client:
         scan_id = client.post("/scans/video", files={"file": ("one.mp4", clips["moving"].read_bytes(), "video/mp4")}).json()["scanId"]
         Worker(settings).run(once=True)

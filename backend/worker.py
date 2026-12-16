@@ -12,11 +12,12 @@ import time
 
 from tools.photogrammetry.validate_glb import validate
 
-from .config import ROOT, Settings
+from .config import MOCK_NOTICE, ROOT, Settings
 from .diagnostics import reconstruction_failure
 from .meshy import MeshyClient, run_meshy, submission_unknown
 from .processes import NativeJob, WorkerLock, kill_recorded, process_snapshot
 from .store import Store
+from .joblog import event
 
 logger = logging.getLogger(__name__)
 
@@ -53,16 +54,25 @@ def read_report(folder):
         return {}
 
 
+def mock_command(settings, row):
+    return [sys.executable, "-u", "-m", "backend.mock_pipeline", "--folder", str(settings.scan_dir(row["id"]) / "work")]
+
+
 class Worker:
-    def __init__(self, settings, *, command_factory=pipeline_command, meshy_client_factory=MeshyClient):
+    def __init__(self, settings, *, command_factory=pipeline_command, meshy_client_factory=MeshyClient,
+                 mock_command_factory=mock_command):
         self.settings = settings
         self.store = Store(settings)
         self.stop = Event()
         self.command_factory = command_factory
         self.meshy_client_factory = meshy_client_factory
+        self.mock_command_factory = mock_command_factory
 
     def recover(self):
         for row in self.store.interrupted():
+            if self.settings.video_only and row["source"] != "video":
+                self.store.finish(row["id"], code="VIDEO_ONLY", message="Worker này chỉ nhận video, không xử lý ảnh hoặc cloud.")
+                continue
             if row["source"] == "meshy":
                 (self.settings.scan_dir(row["id"]) / "model.glb.tmp").unlink(missing_ok=True)
                 if row["stage"] == "meshy_submitting" and not row["meshy_task_id"]:
@@ -72,23 +82,32 @@ class Worker:
                     self.store.requeue_meshy(row["id"])
                 continue
             kill_recorded(json.loads(row["processes"]))
+            (self.settings.scan_dir(row["id"]) / "model.glb.tmp").unlink(missing_ok=True)
             self.store.finish(row["id"], code="WORKER_INTERRUPTED",
-                              message="Worker đã dừng giữa chừng. Ảnh vẫn còn trên máy chủ; hãy tạo phiên mới để thử lại.")
+                              message="Worker đã dừng giữa chừng. Dữ liệu gốc vẫn còn trên máy chủ; hãy tạo phiên mới để thử lại.")
+            event(self.settings.scan_dir(row["id"]), "failed", code="WORKER_INTERRUPTED")
             logger.warning("Recovered interrupted scan id=%s as failed", row["id"])
 
     def run_job(self, row):
+        folder = self.settings.scan_dir(row["id"])
+        mode = json.loads(row["configuration"]).get("pipeline_mode", "real")
+        if mode != self.settings.pipeline_mode or (self.settings.video_only and row["source"] != "video"):
+            self.store.finish(row["id"], code="PIPELINE_MODE_MISMATCH", message="Cấu hình worker không khớp job; hãy dùng đúng thư mục dữ liệu và chế độ xử lý.")
+            event(folder, "failed", code="PIPELINE_MODE_MISMATCH")
+            return
         if row["source"] == "meshy":
             run_meshy(self.settings, self.store, row, self.stop, self.meshy_client_factory)
             return
         scan_id = row["id"]
-        folder = self.settings.scan_dir(scan_id)
+        mock = mode == "mock"
         started = time.monotonic()
         process = None
         native_job = None
         logger.info("Processing scan id=%s photos=%s", scan_id, row["image_count"])
         try:
+            event(folder, "processing", pipelineMode=mode, mock=mock)
             native_job = NativeJob()
-            if row.get("source") == "video":
+            if row.get("source") == "video" and not mock:
                 command = [sys.executable, "-u", "-m", "backend.video", "--folder", str(folder),
                            "--max-seconds", str(self.settings.max_video_seconds),
                            "--max-frames", str(self.settings.max_video_frames),
@@ -125,15 +144,20 @@ class Worker:
                     row = self.store.get(scan_id)
                     process = None
             with (folder / "pipeline.log").open("wb") as output:
-                process = subprocess.Popen(self.command_factory(self.settings, row), cwd=ROOT,
+                command = (self.mock_command_factory(self.settings, row) if mock else self.command_factory(self.settings, row))
+                process = subprocess.Popen(command, cwd=ROOT,
                                            stdout=output, stderr=subprocess.STDOUT,
                                            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
                                            start_new_session=os.name != "nt")
                 native_job.attach(process.pid)
+                last_stage = None
                 while process.poll() is None:
                     report = read_report(folder)
                     steps = report.get("steps", [])
-                    stage = steps[-1]["name"] if steps else "preparing_images"
+                    stage = steps[-1]["name"] if steps else "mock_preparing" if mock else "preparing_images"
+                    if stage != last_stage:
+                        event(folder, stage, pipelineMode=mode)
+                        last_stage = stage
                     self.store.progress(scan_id, stage, process_snapshot(process.pid))
                     self.store.heartbeat(os.getpid())
                     if self.stop.is_set():
@@ -143,20 +167,26 @@ class Worker:
                     self.stop.wait(0.5)
                 report = read_report(folder)
                 if process.returncode or report.get("status") != "completed":
-                    failure = reconstruction_failure(report) or {
+                    failure = ({"code": "MOCK_PIPELINE_FAILED", "message": "MOCK không chuẩn bị được GLB mẫu kiểm thử; xem log job."}
+                               if mock else reconstruction_failure(report)) or {
                         "code": "PIPELINE_FAILED",
                         "message": "Pipeline dựng 3D thất bại. Xem pipeline.log và work/report.json trong thư mục phiên trên máy chủ.",
                     }
                     self.store.finish(scan_id, **failure)
+                    event(folder, "failed", code=failure["code"], pipelineMode=mode, exitCode=process.returncode)
                     logger.error("Pipeline failed id=%s exit=%s", scan_id, process.returncode)
                     return
             self.store.progress(scan_id, "validating_model", [])
-            model = validate(folder / "work/model.glb")
+            model = validate(folder / "work/model.glb", require_embedded=self.settings.video_only, require_texture=not mock)
+            if mock:
+                model.update({"mock": True, "notice": MOCK_NOTICE, "sample": "Cesium Box, CC BY 4.0"})
             temporary = folder / "model.glb.tmp"
             shutil.copyfile(folder / "work/model.glb", temporary)
             temporary.replace(folder / "model.glb")
             model.pop("file", None)
             self.store.finish(scan_id, model=model)
+            event(folder, "completed", pipelineMode=mode, mock=mock, bytes=model["bytes"],
+                  seconds=round(time.monotonic() - started, 3))
             logger.info("Completed scan id=%s seconds=%.3f bytes=%s triangles=%s", scan_id,
                         time.monotonic() - started, model["bytes"], model["triangles"])
         except Exception as error:
@@ -170,9 +200,11 @@ class Worker:
                        "INVALID_MODEL": "Pipeline không tạo được GLB có mesh và texture hợp lệ; xem log phiên.",
                        "WORKER_ERROR": "Worker gặp lỗi khi chạy công cụ hoặc lưu kết quả; xem log trên máy chủ."}[code]
             self.store.finish(scan_id, code=code, message=message)
+            event(folder, "failed", code=code, pipelineMode=mode)
         finally:
             if native_job:
                 native_job.close()
+            (folder / "model.glb.tmp").unlink(missing_ok=True)
 
     def run(self, *, once=False):
         with WorkerLock(self.settings.data_dir / "worker.lock"):
@@ -201,7 +233,10 @@ def main():
     settings.prepare()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s",
                         handlers=[logging.StreamHandler(), logging.FileHandler(settings.data_dir / "worker.log", encoding="utf-8")])
-    preflight()
+    if settings.pipeline_mode == "real":
+        preflight()
+    else:
+        logger.warning("MOCK MODE: bundled sample only; no reconstruction or paid/cloud API calls")
     worker = Worker(settings)
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: worker.stop.set())

@@ -10,6 +10,8 @@ from PIL import Image, UnidentifiedImageError
 from .store import QueueFull, RequestConflict
 from .filesystem import rename_new
 from .config import MESHY_MAX_FILE_BYTES, MESHY_MAX_PHOTOS
+from .joblog import event
+from .video_probe import ProbeError, inspect_video
 
 
 def reject(message, status=422):
@@ -106,7 +108,10 @@ def accept_uploads(files, name, scan_id, settings, store, request_id=None, *, so
 
 
 def accept_video(upload, name, scan_id, settings, store, request_id=None):
-    """Persist one original clip; decoding happens in the managed worker, never in the API."""
+    """Persist one clip and validate it before enqueue; reconstruction stays in worker."""
+    extension = PureWindowsPath(upload.filename or "").suffix.lower()
+    if extension not in {".mp4", ".mov", ".m4v", ".webm", ".mkv"}:
+        raise HTTPException(422, detail={"code": "VIDEO_FORMAT", "message": "Chỉ nhận một video MP4, MOV, M4V, WebM hoặc MKV."})
     if shutil.disk_usage(settings.data_dir).free < settings.min_free_bytes + settings.max_video_bytes:
         raise HTTPException(507, detail={"code": "LOW_DISK", "message": "Không đủ dung lượng nhận video."})
     staging = settings.data_dir / "incoming" / scan_id
@@ -118,14 +123,29 @@ def accept_video(upload, name, scan_id, settings, store, request_id=None):
             while chunk := upload.file.read(1024**2):
                 size += len(chunk)
                 if size > settings.max_video_bytes:
-                    raise HTTPException(413, detail={"code": "VIDEO_TOO_LARGE", "message": "Video tối đa 250 MiB."})
+                    raise HTTPException(413, detail={"code": "VIDEO_TOO_LARGE", "message": f"Video tối đa {settings.max_video_bytes / 1024**2:g} MiB."})
                 digest.update(chunk)
                 output.write(chunk)
         if not size:
             raise HTTPException(422, detail={"code": "INVALID_VIDEO", "message": "Video rỗng."})
+        source = staging / "source.video"
+        with source.open("rb") as stream:
+            header = stream.read(16)
+        iso = len(header) >= 12 and header[4:8] == b"ftyp"
+        ebml = header.startswith(b"\x1a\x45\xdf\xa3")
+        if not (iso or ebml):
+            raise HTTPException(422, detail={"code": "VIDEO_FORMAT", "message": "Nội dung tệp không phải video MP4/MOV/WebM/MKV được hỗ trợ."})
+        try:
+            metadata = inspect_video(source, settings)
+        except ProbeError as error:
+            raise HTTPException(error.status, detail={"code": error.code, "message": str(error)}) from None
+        metadata["container"] = "iso_bmff" if iso else "ebml"
+        (staging / "video_metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+        event(staging, "upload_validated", pipelineMode=settings.pipeline_mode, bytes=size,
+              durationSeconds=metadata["durationSeconds"], width=metadata["width"], height=metadata["height"])
         fingerprint = digest.hexdigest()
         manifest = {"scanId": scan_id, "source": "video", "video": {"file": "source.video", "bytes": size,
-                    "sha256": fingerprint}, "images": []}
+                    "sha256": fingerprint, **metadata}, "images": []}
         (staging / "inputs.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         final = settings.scan_dir(scan_id)
         rename_new(staging, final)

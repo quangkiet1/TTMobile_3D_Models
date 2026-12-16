@@ -11,7 +11,7 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadF
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from .config import MESHY_MAX_FILE_BYTES, MESHY_MAX_PHOTOS, Settings
+from .config import MESHY_MAX_FILE_BYTES, MESHY_MAX_PHOTOS, MOCK_NOTICE, Settings
 from .diagnostics import saved_reconstruction_failure
 from .store import Store
 from .uploads import accept_uploads, accept_video
@@ -37,6 +37,9 @@ class ScanView(BaseModel):
     progress: int | None = None
     error: ScanError | None
     model: dict | None
+    pipelineMode: Literal["mock", "real"]
+    mock: bool
+    notice: str | None
 
 
 def view(row, folder=None):
@@ -46,9 +49,11 @@ def view(row, folder=None):
         error = saved_reconstruction_failure(folder) or error
     if model:
         model["url"] = f"/scans/{row['id']}/model"
+    mode = json.loads(row["configuration"]).get("pipeline_mode", "real")
     return ScanView(scanId=row["id"], name=row["name"], status=row["status"], imageCount=row["image_count"], source=row.get("source", "photos"),
                     createdAt=row["created_at"], startedAt=row["started_at"], finishedAt=row["finished_at"],
-                    stage=row["stage"], progress=row.get("progress"), error=error, model=model)
+                    stage=row["stage"], progress=row.get("progress"), error=error, model=model,
+                    pipelineMode=mode, mock=mode == "mock", notice=MOCK_NOTICE if mode == "mock" else None)
 
 
 def create_app(settings=None):
@@ -59,9 +64,10 @@ def create_app(settings=None):
         app.state.store = Store(settings)
         yield
 
-    app = FastAPI(title="Object 3D Scanner API", version="0.6.0", lifespan=lifespan,
-                  max_body_size=settings.max_batch_bytes + 2 * 1024**2,
-                  form_limits={"max_files": settings.max_photos + 1, "max_fields": 1, "max_part_size": 1024})
+    app = FastAPI(title="Object 3D Scanner API", version="0.7.0", lifespan=lifespan,
+                  max_body_size=(settings.max_video_bytes if settings.video_only else settings.max_batch_bytes) + 2 * 1024**2,
+                  form_limits={"max_files": 1 if settings.video_only else settings.max_photos + 1,
+                               "max_fields": 1, "max_part_size": 1024})
     app.state.settings = settings
     upload_lock = Lock()
 
@@ -80,8 +86,10 @@ def create_app(settings=None):
     def health():
         data_id = hashlib.sha256(str(settings.data_dir).casefold().encode()).hexdigest()[:16]
         return {"status": "ok", "service": "object_3d_scanner", "dataId": data_id,
+                "pipelineMode": settings.pipeline_mode, "mock": settings.pipeline_mode == "mock",
+                "notice": MOCK_NOTICE if settings.pipeline_mode == "mock" else None,
                 **app.state.store.health(), "capabilities": {"idempotency": True, "requestLookup": True, "video": True,
-                                                              "meshy": settings.meshy_enabled},
+                                                              "photos": not settings.video_only, "meshy": settings.meshy_enabled},
                 "limits": {"minPhotos": settings.min_photos, "maxPhotos": settings.max_photos,
                            "maxFileBytes": settings.max_file_bytes, "maxBatchBytes": settings.max_batch_bytes,
                            "maxPixels": settings.max_pixels, "maxPending": settings.max_pending,
@@ -106,15 +114,11 @@ def create_app(settings=None):
             for upload in files:
                 upload.file.close()
 
-    @app.post("/scans", status_code=202, response_model=ScanView)
     def create_scan(files: Annotated[list[UploadFile], File(description="8–9 manual JPG/PNG photos")],
                     name: Annotated[str, Form(min_length=1, max_length=80)] = "Vật thể",
                     idempotency_key: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None):
         return queue_photos(files, name, idempotency_key, source="photos")
 
-    @app.post("/scans/meshy", status_code=202, response_model=ScanView,
-              max_body_size=MESHY_MAX_PHOTOS * MESHY_MAX_FILE_BYTES + 1024**2,
-              form_limits={"max_files": MESHY_MAX_PHOTOS, "max_fields": 1, "max_part_size": 1024})
     def create_meshy(files: Annotated[list[UploadFile], File(min_length=1, max_length=MESHY_MAX_PHOTOS,
                                                             description="1–4 JPG/PNG photos, front view first")],
                      idempotency_key: Annotated[UUID, Header(alias="Idempotency-Key")],
@@ -124,12 +128,21 @@ def create_app(settings=None):
                                             "message": "Máy chủ chưa bật Meshy. Cần cấu hình API key và cho phép sử dụng credits."})
         return queue_photos(files, name, idempotency_key, source="meshy")
 
-    @app.post("/scans/video", status_code=202, response_model=ScanView)
+    # Legacy routes remain available only to explicit historical test profiles.
+    # Production entry points use video_only=True and never register them.
+    if not settings.video_only:
+        app.post("/scans", status_code=202, response_model=ScanView)(create_scan)
+        app.post("/scans/meshy", status_code=202, response_model=ScanView,
+                 max_body_size=MESHY_MAX_PHOTOS * MESHY_MAX_FILE_BYTES + 1024**2,
+                 form_limits={"max_files": MESHY_MAX_PHOTOS, "max_fields": 1, "max_part_size": 1024})(create_meshy)
+
+    @app.post("/scans/video", status_code=202, response_model=ScanView,
+              max_body_size=settings.max_video_bytes + 2 * 1024**2)
     def create_video(file: Annotated[list[UploadFile], File(min_length=1, max_length=1, description="Exactly one video, at most 60 seconds and 250 MiB")],
                      name: Annotated[str, Form(min_length=1, max_length=80)] = "Vật thể",
                      idempotency_key: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None):
         if not upload_lock.acquire(blocking=False):
-            raise HTTPException(503, detail={"code": "UPLOAD_BUSY", "message": "Đang nhận dữ liệu khác, thử lại sau."})
+            raise HTTPException(503, detail={"code": "UPLOAD_BUSY", "message": "Đang nhận dữ liệu khác, thử lại sau."}, headers={"Retry-After": "5"})
         try:
             scan_id = accept_video(file[0], name, str(uuid4()), settings, app.state.store,
                                    str(idempotency_key) if idempotency_key else None)
@@ -163,10 +176,15 @@ def create_app(settings=None):
         if not path.is_file():
             raise HTTPException(410, detail={"code": "MODEL_MISSING", "message": "File mô hình không còn trên máy chủ. Hãy tạo phiên mới."})
         metadata = json.loads(row["model"])
-        if path.stat().st_size != metadata["bytes"]:
-            raise HTTPException(410, detail={"code": "MODEL_DAMAGED", "message": "Kích thước mô hình đã thay đổi; cần tạo phiên mới."})
-        return FileResponse(path, media_type="model/gltf-binary", filename=f"{scan_id}.glb",
-                            headers={"ETag": f'"{metadata["sha256"]}"', "Cache-Control": "private, no-cache"})
+        with path.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        if path.stat().st_size != metadata["bytes"] or digest != metadata["sha256"]:
+            raise HTTPException(410, detail={"code": "MODEL_DAMAGED", "message": "Tệp mô hình đã thay đổi hoặc bị hỏng; cần tạo phiên mới."})
+        mock = json.loads(row["configuration"]).get("pipeline_mode", "real") == "mock"
+        return FileResponse(path, media_type="model/gltf-binary", filename=f"{'MOCK_' if mock else ''}{scan_id}.glb",
+                            headers={"ETag": f'"{metadata["sha256"]}"', "Cache-Control": "private, no-cache",
+                                     "X-Scan-Pipeline": "mock" if mock else "real",
+                                     "X-Scan-Result": "mock-sample-not-a-scan" if mock else "reconstruction"})
 
     return app
 

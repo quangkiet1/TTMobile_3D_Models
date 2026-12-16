@@ -6,18 +6,22 @@ ROOT = Path(__file__).resolve().parents[1]
 MESHY_MAX_PHOTOS = 4
 MESHY_MAX_FILE_BYTES = 20_000_000
 MESHY_MAX_MODEL_BYTES = 250 * 1024**2
+MOCK_NOTICE = "MOCK — mô hình mẫu kiểm thử truyền nhận, không phải kết quả scan 3D."
 
 
 @dataclass(frozen=True)
 class Settings:
-    data_dir: Path = ROOT / "local_data" / "backend"
+    data_dir: Path | None = None
+    pipeline_mode: str = "mock"
+    video_only: bool = True
     max_file_bytes: int = 50 * 1024**2
     max_batch_bytes: int = 500 * 1024**2
     min_photos: int = 8
     max_photos: int = 9
     max_video_bytes: int = 250 * 1024**2
     max_video_seconds: int = 60
-    max_video_frames: int = 60
+    max_video_frames: int = 40
+    video_probe_timeout: float = 20
     video_timeout: float = 180
     max_pixels: int = 60_000_000
     max_pending: int = 3
@@ -31,25 +35,39 @@ class Settings:
 
     @property
     def meshy_enabled(self):
-        return bool(self.meshy_key and self.meshy_allow_credits)
+        return bool(not self.video_only and self.pipeline_mode == "real" and self.meshy_key and self.meshy_allow_credits)
 
     def __post_init__(self):
-        object.__setattr__(self, "data_dir", self.data_dir.resolve())
+        if self.pipeline_mode not in {"mock", "real"}:
+            raise ValueError("SCAN_PIPELINE_MODE must be mock or real")
+        directory = self.data_dir if self.data_dir is not None else ROOT / "local_data" / f"video_scan_{self.pipeline_mode}"
+        object.__setattr__(self, "data_dir", Path(directory).resolve())
         if not 640 <= self.max_side <= 2560 or not 1 <= self.threads <= 8:
             raise ValueError("SCAN_MAX_SIDE must be 640..2560; SCAN_THREADS must be 1..8")
         if self.pipeline_timeout <= 0 or self.max_pending < 1 or not 0 < self.meshy_timeout <= 7200:
             raise ValueError("Timeout and queue capacity must be positive")
         if not 8 <= self.min_photos <= self.max_photos <= 9:
             raise ValueError("Manual photo input must contain 8..9 images")
+        if not 1 <= self.max_video_frames <= 80 or not 0 < self.video_probe_timeout <= 60:
+            raise ValueError("Video frame limit must be 1..80; probe timeout must be 0..60 seconds")
+        if self.video_only and self.max_side > 1600:
+            raise ValueError("Video pipeline long side must not exceed 1600 pixels")
+        if self.max_video_bytes < 1 or not 1 <= self.max_video_seconds <= 60:
+            raise ValueError("Video byte limit must be positive; duration limit must be 1..60 seconds")
 
     @classmethod
     def from_env(cls):
         return cls(
-            data_dir=Path(os.environ.get("SCAN_DATA_DIR", ROOT / "local_data/backend")),
+            data_dir=Path(os.environ["SCAN_DATA_DIR"]) if os.environ.get("SCAN_DATA_DIR") else None,
+            pipeline_mode=os.environ.get("SCAN_PIPELINE_MODE", "mock"),
             max_pending=int(os.environ.get("SCAN_MAX_PENDING", "3")),
             pipeline_timeout=float(os.environ.get("SCAN_TIMEOUT_SECONDS", "7200")),
             max_side=int(os.environ.get("SCAN_MAX_SIDE", "1280")),
             threads=int(os.environ.get("SCAN_THREADS", "2")),
+            max_video_bytes=int(os.environ.get("SCAN_MAX_VIDEO_BYTES", str(250 * 1024**2))),
+            max_video_seconds=int(os.environ.get("SCAN_MAX_VIDEO_SECONDS", "60")),
+            max_video_frames=int(os.environ.get("SCAN_MAX_VIDEO_FRAMES", "40")),
+            video_probe_timeout=float(os.environ.get("SCAN_VIDEO_PROBE_TIMEOUT_SECONDS", "20")),
             meshy_key=os.environ.get("MESHY_API_KEY", "").strip(),
             meshy_allow_credits=os.environ.get("MESHY_ALLOW_CREDITS") == "1",
             meshy_timeout=float(os.environ.get("MESHY_TIMEOUT_SECONDS", "900")),

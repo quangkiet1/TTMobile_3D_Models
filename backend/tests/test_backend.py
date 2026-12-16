@@ -30,7 +30,8 @@ def photos(count=8):
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(data_dir=tmp_path / "data", min_free_bytes=0)
+    # Explicit legacy profile: these regressions exercise the historical photo API.
+    return Settings(data_dir=tmp_path / "data", min_free_bytes=0, pipeline_mode="real", video_only=False)
 
 
 @pytest.fixture
