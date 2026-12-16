@@ -52,7 +52,7 @@ def prepare(folder, clip):
 
 def test_actual_codec_selects_more_than_nine_frames_with_provenance(tmp_path, clips):
     folder = prepare(tmp_path / "scan", clips["moving"])
-    report = extract(folder, maximum=20, max_side=640)
+    report = extract(folder, maximum=20, minimum=12, max_side=640)
     assert report["status"] == "completed"
     assert 12 <= report["selectedCount"] <= 20
     assert len(list((folder / "images").glob("*.jpg"))) == report["selectedCount"]
@@ -80,6 +80,7 @@ def test_duration_and_modified_source_are_rejected(tmp_path, clips):
     with pytest.raises(VideoError) as error:
         extract(folder, max_seconds=1, max_side=640)
     assert error.value.code == "VIDEO_LIMITS"
+    folder = prepare(tmp_path / "modified", clips["moving"])
     (folder / "source.video").write_bytes(b"changed")
     with pytest.raises(VideoError) as error:
         extract(folder, max_side=640)
@@ -134,7 +135,7 @@ def test_worker_records_frame_count_then_reports_real_sfm_failure(tmp_path, clip
         scan_id = client.post("/scans/video", files={"file": ("one.mp4", clips["moving"].read_bytes(), "video/mp4")} ).json()["scanId"]
         Worker(settings, command_factory=lambda *_: [sys.executable, "-c", "raise SystemExit(7)"]).run(once=True)
         result = client.get(f"/scans/{scan_id}").json()
-        assert result["source"] == "video" and 12 <= result["imageCount"] <= 60
+        assert result["source"] == "video" and 30 <= result["imageCount"] <= 40
         assert result["status"] == "failed" and result["error"]["code"] == "PIPELINE_FAILED"
         assert result["model"] is None
         assert Store(settings).get(scan_id)["source"] == "video"

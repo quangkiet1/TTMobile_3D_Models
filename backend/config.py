@@ -10,6 +10,25 @@ MOCK_NOTICE = "MOCK — mô hình mẫu kiểm thử truyền nhận, không ph�
 
 
 @dataclass(frozen=True)
+class VideoQuality:
+    """2D selection heuristics, never a camera-registration/3D quality guarantee."""
+    analysis_side: int = 640
+    sift_features: int = 1400
+    sharpness_floor: float = 6.0
+    sharpness_percentile: int = 25
+    sharpness_fraction: float = 0.5
+    min_keypoints: int = 24
+    min_brightness: int = 15
+    max_brightness: int = 240
+    max_clipped_fraction: float = 0.65
+    min_inliers: int = 12
+    min_spread: float = 0.03
+    min_motion_pixels: float = 2.5
+    max_gap_seconds: float = 3.0
+    min_timeline_fraction: float = 0.6
+
+
+@dataclass(frozen=True)
 class Settings:
     data_dir: Path | None = None
     pipeline_mode: str = "mock"
@@ -21,6 +40,10 @@ class Settings:
     max_video_bytes: int = 250 * 1024**2
     max_video_seconds: int = 60
     max_video_frames: int = 40
+    min_video_frames: int = 30
+    video_sample_fps: int = 4
+    min_video_seconds: float = 6
+    video_memory_mib: int = 1024
     video_probe_timeout: float = 20
     video_timeout: float = 180
     max_pixels: int = 60_000_000
@@ -50,6 +73,12 @@ class Settings:
             raise ValueError("Manual photo input must contain 8..9 images")
         if not 1 <= self.max_video_frames <= 80 or not 0 < self.video_probe_timeout <= 60:
             raise ValueError("Video frame limit must be 1..80; probe timeout must be 0..60 seconds")
+        if not 12 <= self.min_video_frames <= 80 or not 1 <= self.video_sample_fps <= 6:
+            raise ValueError("Video minimum frames must be 12..80; sample fps must be 1..6")
+        if not 1 <= self.min_video_seconds <= 60 or not 128 <= self.video_memory_mib <= 2048:
+            raise ValueError("Video minimum seconds must be 1..60; memory budget must be 128..2048 MiB")
+        if not 0 < self.video_timeout <= 1800:
+            raise ValueError("Video timeout must be 0..1800 seconds")
         if self.video_only and self.max_side > 1600:
             raise ValueError("Video pipeline long side must not exceed 1600 pixels")
         if self.max_video_bytes < 1 or not 1 <= self.max_video_seconds <= 60:
@@ -67,6 +96,11 @@ class Settings:
             max_video_bytes=int(os.environ.get("SCAN_MAX_VIDEO_BYTES", str(250 * 1024**2))),
             max_video_seconds=int(os.environ.get("SCAN_MAX_VIDEO_SECONDS", "60")),
             max_video_frames=int(os.environ.get("SCAN_MAX_VIDEO_FRAMES", "40")),
+            min_video_frames=int(os.environ.get("SCAN_MIN_VIDEO_FRAMES", "30")),
+            video_sample_fps=int(os.environ.get("SCAN_VIDEO_SAMPLE_FPS", "4")),
+            min_video_seconds=float(os.environ.get("SCAN_MIN_VIDEO_SECONDS", "6")),
+            video_memory_mib=int(os.environ.get("SCAN_VIDEO_MEMORY_MIB", "1024")),
+            video_timeout=float(os.environ.get("SCAN_VIDEO_TIMEOUT_SECONDS", "180")),
             video_probe_timeout=float(os.environ.get("SCAN_VIDEO_PROBE_TIMEOUT_SECONDS", "20")),
             meshy_key=os.environ.get("MESHY_API_KEY", "").strip(),
             meshy_allow_credits=os.environ.get("MESHY_ALLOW_CREDITS") == "1",

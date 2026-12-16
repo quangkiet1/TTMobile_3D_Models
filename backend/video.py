@@ -1,15 +1,23 @@
 """Bounded video preprocessing. Run in the worker's killable native process tree."""
 import argparse
+from collections import Counter
+from dataclasses import asdict, replace
 import hashlib
 import json
-import math
+import os
 from pathlib import Path
 import shutil
+import subprocess
 import time
 
 import cv2
 import imageio_ffmpeg
 import numpy as np
+import psutil
+
+from .config import Settings, VideoQuality
+from .processes import NativeJob, kill_recorded, process_snapshot
+from .video_probe import ProbeError, inspect_video
 
 
 class VideoError(ValueError):
@@ -24,10 +32,10 @@ def save(path, value):
     temporary.replace(path)
 
 
-def describe(frame, sift):
+def describe(frame, sift, quality=VideoQuality()):
     """Central ROI is a framing aid, NOT automatic foreground segmentation."""
     gray = cv2.cvtColor(frame, cv2.COLOR_RGB2GRAY)
-    scale = min(1, 640 / max(gray.shape))
+    scale = min(1, quality.analysis_side / max(gray.shape))
     gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     h, w = gray.shape
     roi = gray[int(h*.1):int(h*.9), int(w*.1):int(w*.9)]
@@ -60,139 +68,289 @@ def correspondence(first, second):
     return {"inliers": int(keep.sum()), "motionPixels": round(motion, 3), "spread": round(spread, 4)}
 
 
-def choose(candidates, duration, maximum=60, minimum=12):
-    """Retain temporally distributed, sharp and connected candidates; never invent missing views."""
+def choose(candidates, duration, maximum=40, minimum=30, *, check=lambda: None, quality=VideoQuality()):
+    """Find a connected temporal path instead of getting stuck on one greedy choice.
+
+    At most one frame per time bin. Edges are bounded to three seconds, so this
+    remains small (<=360 candidates). Homography only measures 2D correspondence.
+    """
     if not candidates:
         raise VideoError("VIDEO_NO_FRAMES", "Video không có khung hình đọc được.")
-    threshold = max(6., float(np.percentile([p["sharpness"] for p in candidates], 25))*.5)
-    buckets = {}
+    threshold = max(quality.sharpness_floor, float(np.percentile(
+        [p["sharpness"] for p in candidates], quality.sharpness_percentile)) * quality.sharpness_fraction)
+    good = []
     for p in candidates:
-        p["selected"] = False
-        p["reason"] = "quality_or_exposure"
-        if p["sharpness"] < threshold or p["keypoints"] < 24 or not 15 < p["meanBrightness"] < 240 or p["clippedFraction"] > .65:
-            continue
-        p["reason"] = "lower_quality_in_time_bin"
-        bucket = min(maximum-1, int(p["sampleTimeSeconds"] / max(duration, .001) * maximum))
-        buckets.setdefault(bucket, []).append(p)
-    selected = []
-    for bucket in sorted(buckets):
-        for candidate in sorted(buckets[bucket], key=lambda p:p["sharpness"], reverse=True):
-            if selected:
-                match = correspondence(selected[-1], candidate)
-                candidate["previousFrameMatch"] = match
-                if match["inliers"] < 12 or match["spread"] < .03:
-                    candidate["reason"] = "insufficient_correspondence"
+        p.update(selected=False, reason="lower_quality_in_time_bin")
+        reasons = []
+        if p["sharpness"] < threshold:
+            reasons.append("blurred")
+        if p["keypoints"] < quality.min_keypoints:
+            reasons.append("few_features")
+        if not quality.min_brightness < p["meanBrightness"] < quality.max_brightness:
+            reasons.append("too_dark_or_bright")
+        if p["clippedFraction"] > quality.max_clipped_fraction:
+            reasons.append("clipped_exposure")
+        p["qualityReasons"] = reasons
+        p["timeBin"] = min(maximum - 1, int(p["sampleTimeSeconds"] / duration * maximum))
+        if reasons:
+            p["reason"] = reasons[0]
+        else:
+            good.append(p)
+    # state[i][length] = (first time, sum sharpness, path indices, edge metrics).
+    # Earliest start dominates coverage for a fixed endpoint and length.
+    states = []
+    for i, current in enumerate(good):
+        check()
+        states.append({1: (current["sampleTimeSeconds"], current["sharpness"], [i], [])})
+        best_match = None
+        connected = False
+        for j in range(i - 1, -1, -1):
+            previous = good[j]
+            if current["sampleTimeSeconds"] - previous["sampleTimeSeconds"] > quality.max_gap_seconds:
+                break
+            if previous["timeBin"] == current["timeBin"]:
+                continue
+            check()
+            match = correspondence(previous, current)
+            if best_match is None or (match["inliers"], match["spread"]) > (best_match["inliers"], best_match["spread"]):
+                best_match = match
+            if match["inliers"] < quality.min_inliers or match["spread"] < quality.min_spread or match["motionPixels"] < quality.min_motion_pixels:
+                continue
+            connected = True
+            for length, (start, score, path, edges) in states[j].items():
+                if length >= maximum:
                     continue
-                if match["motionPixels"] < 2.5:
-                    candidate["reason"] = "near_duplicate_view"
-                    continue
-                if candidate["sampleTimeSeconds"] - selected[-1]["sampleTimeSeconds"] > 3.:
-                    raise VideoError("VIDEO_OVERLAP_GAP", "Video có đoạn dài không nối được góc nhìn rõ. Hãy giữ vật đứng yên và đi chậm hơn.")
-            candidate["selected"] = True
-            candidate["reason"] = "selected"
-            selected.append(candidate)
-            break
+                old = states[i].get(length + 1)
+                new_score = score + current["sharpness"]
+                if old is None or (start, -new_score) < (old[0], -old[1]):
+                    states[i][length + 1] = (start, new_score, path + [i], edges + [match])
+        if best_match:
+            current["bestPreviousMatch"] = best_match
+            if not connected:
+                current["reason"] = ("near_duplicate_view" if best_match["inliers"] >= quality.min_inliers
+                                     and best_match["spread"] >= quality.min_spread
+                                     and best_match["motionPixels"] < quality.min_motion_pixels
+                                     else "insufficient_correspondence")
+    paths = []
+    for i, lengths in enumerate(states):
+        for length, state in lengths.items():
+            span = good[i]["sampleTimeSeconds"] - state[0]
+            valid = length >= minimum and span >= duration * quality.min_timeline_fraction
+            paths.append(((valid, length, span, state[1]), state))
+    if not paths:
+        raise VideoError("VIDEO_QUALITY", "Không có khung đủ rõ và đủ chi tiết. Hãy tăng ánh sáng, lấy nét và giữ máy ổn định.")
+    _, state = max(paths, key=lambda item: item[0])
+    selected = [good[i] for i in state[2]]
+    for number, p in enumerate(selected):
+        p.update(selected=True, reason="selected")
+        if number:
+            p["previousFrameMatch"] = state[3][number - 1]
     if len(selected) < minimum:
-        raise VideoError("VIDEO_INSUFFICIENT_VIEWS", f"Chỉ chọn được {len(selected)} khung khác góc có tương ứng; cần ít nhất {minimum}. Video có thể đứng một chỗ, mờ, thiếu chi tiết hoặc không đủ chồng lấp.")
-    # A short usable fragment must not masquerade as successful coverage of the full recording.
-    if duration > 6 and selected[-1]["sampleTimeSeconds"] - selected[0]["sampleTimeSeconds"] < duration*.6:
-        raise VideoError("VIDEO_POOR_COVERAGE", "Chỉ một đoạn ngắn của video dùng được; chưa đủ phủ góc nhìn.")
+        raise VideoError("VIDEO_INSUFFICIENT_VIEWS", f"Chỉ chọn được {len(selected)} khung khác góc có tương ứng; cần ít nhất {minimum}. Giữ vật đứng yên, đi chậm quanh vật, tránh bề mặt trơn/bóng và giữ chồng lấp giữa các góc.")
+    if selected[-1]["sampleTimeSeconds"] - selected[0]["sampleTimeSeconds"] < duration * quality.min_timeline_fraction:
+        raise VideoError("VIDEO_POOR_COVERAGE", "Chỉ một đoạn ngắn của video dùng được; hãy giữ vật trong khung, lấy nét liên tục và đi chậm quanh vật.")
     return selected, threshold
 
 
-def extract(folder, *, max_seconds=60, maximum=60, max_side=1280):
-    started = time.monotonic()
-    cv2.setNumThreads(2)
-    cv2.setRNGSeed(0)
-    report_path = folder / "video_report.json"
-    report = {"status": "processing", "stage": "extracting_video", "source": "video", "candidateCount": 0,
-              "selectedCount": 0, "roi": "central 80% rectangle, not foreground segmentation",
-              "sampleTimelineFps": 3, "selected": [], "candidates": []}
-    save(report_path, report)
-    manifest = json.loads((folder / "inputs.json").read_text(encoding="utf-8"))
-    source = folder / "source.video"
-    with source.open("rb") as stream:
-        fingerprint = hashlib.file_digest(stream, "sha256").hexdigest()
-    if fingerprint != manifest["video"]["sha256"]:
-        raise VideoError("VIDEO_CHANGED", "Video đã thay đổi sau khi nhận; không xử lý dữ liệu không khớp hash.")
-    candidate_dir = folder / "video_candidates"
-    candidate_dir.mkdir(exist_ok=False)
-    frames = imageio_ffmpeg.read_frames(str(source), input_params=["-protocol_whitelist", "file,pipe", "-threads", "2"],
-        output_params=["-vf", f"fps=3:start_time=0,scale={max_side}:{max_side}:force_original_aspect_ratio=decrease:force_divisible_by=2",
-                       "-filter_threads", "2", "-threads", "2", "-t", str(max_seconds+1)])
-    candidates = []
+class Budget:
+    def __init__(self, settings):
+        self.settings = settings
+        self.started = time.monotonic()
+        self.peak = 0
+
+    def check(self):
+        if time.monotonic() - self.started > self.settings.video_timeout:
+            raise VideoError("VIDEO_TIMEOUT", "Tiền xử lý video quá thời gian; thử clip ngắn hơn hoặc đóng bớt ứng dụng trên PC.")
+        parent = psutil.Process()
+        total = 0
+        for process in [parent, *parent.children(recursive=True)]:
+            try:
+                total += process.memory_info().rss
+            except psutil.Error:
+                pass
+        self.peak = max(self.peak, total)
+        if total > self.settings.video_memory_mib * 1024**2:
+            raise VideoError("VIDEO_MEMORY_LIMIT", "Tiền xử lý vượt ngân sách RAM; giảm cạnh ảnh/số khung lấy mẫu hoặc đóng bớt ứng dụng trên PC.")
+
+
+def decode_candidates(folder, source, settings, report, budget):
+    # ffmpeg's autorotation is retained; min(iw/ih,limit) prevents upscaling.
+    scale = (f"fps={settings.video_sample_fps}:start_time=0,"
+             f"scale='min(iw,{settings.max_side})':'min(ih,{settings.max_side})':"
+             "force_original_aspect_ratio=decrease:force_divisible_by=2")
+    candidate_limit = settings.max_video_seconds * settings.video_sample_fps + 1
+    command = [imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-nostdin", "-loglevel", "error",
+               "-protocol_whitelist", "file,pipe", "-threads", str(settings.threads), "-i", str(source),
+               "-map", "0:v:0", "-an", "-sn", "-dn", "-vf", scale, "-filter_threads", str(settings.threads),
+               "-threads", str(settings.threads), "-t", str(settings.max_video_seconds + .1),
+               "-frames:v", str(candidate_limit), "-q:v", "2", "-start_number", "0", "-n",
+               str(folder / "video_candidates" / "%04d.jpg")]
+    report["ffmpegCommand"] = command
+    save(folder / "ffmpeg_command.json", {"argv": command, "shell": False})
+    save(folder / "video_report.json", report)
+    process = None
+    job = NativeJob()
     try:
-        metadata = next(frames)
-        duration = float(metadata.get("duration", 0))
-        sw, sh = metadata["source_size"]
-        w, h = metadata["size"]
-        if not math.isfinite(duration) or not 1 <= duration <= max_seconds + .05 or min(sw, sh) < 320 or sw*sh > 3840*2160 or min(w,h)<320:
-            raise VideoError("VIDEO_LIMITS", f"Video cần 1–{max_seconds} giây, cạnh ngắn ≥320 px, tối đa 4K; nên quay 1080p.")
+        with (folder / "ffmpeg.log").open("xb") as log:
+            process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=log,
+                                       creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+                                       start_new_session=os.name != "nt")
+            job.attach(process.pid)
+            while process.poll() is None:
+                budget.check()
+                time.sleep(.1)
+            report["ffmpegExitCode"] = process.returncode
+            budget.check()
+            if process.returncode:
+                raise VideoError("INVALID_VIDEO", "FFmpeg không giải mã được video; xem ffmpeg.log trên PC. Hãy dùng video gốc MP4 1080p.")
+    finally:
+        try:
+            if process is not None and process.poll() is None:
+                kill_recorded(process_snapshot(process.pid))
+                process.wait(timeout=10)
+                report["ffmpegExitCode"] = process.returncode
+        finally:
+            job.close()
+
+
+def extract(folder, *, settings=None, max_seconds=None, maximum=None, minimum=None, max_side=None, threads=None):
+    """Select frames only. A successful report never means a GLB was reconstructed."""
+    folder = Path(folder).resolve()
+    report_path = folder / "video_report.json"
+    if any((folder / name).exists() for name in ("video_report.json", "video_candidates", "images", "images_tmp", "ffmpeg.log", "ffmpeg_command.json")):
+        raise VideoError("VIDEO_OUTPUT_EXISTS", "Thư mục đã có kết quả tiền xử lý; hãy tạo thư mục job mới để giữ bằng chứng cũ.")
+    settings = settings or Settings.from_env()
+    overrides = {key: value for key, value in {"max_video_seconds": max_seconds, "max_video_frames": maximum,
+        "min_video_frames": minimum, "max_side": max_side, "threads": threads}.items() if value is not None}
+    settings = replace(settings, **overrides)
+    quality = VideoQuality()
+    budget = Budget(settings)
+    cv2.setNumThreads(settings.threads)
+    cv2.setRNGSeed(0)
+    report = {"status": "processing", "stage": "extracting_video", "source": "video", "outputKind": "selected_frames",
+              "candidateCount": 0, "selectedCount": 0, "provisionalSelectedCount": 0,
+              "roi": "central 80% rectangle, not foreground segmentation", "sampleTimelineFps": settings.video_sample_fps,
+              "reconstructionStatus": "not_run", "cameraRegistrationVerified": False, "fullOrbitVerified": False,
+              "configuration": {key: getattr(settings, key) for key in ("max_video_frames", "min_video_frames", "max_side",
+                  "threads", "video_sample_fps", "min_video_seconds", "max_video_seconds", "video_timeout", "video_memory_mib")},
+              "qualityThresholds": asdict(quality), "selected": [], "candidates": []}
+    candidates = []
+    temporary_images = None
+    save(report_path, report)
+    try:
+        if settings.min_video_frames > settings.max_video_frames or settings.max_side > 1600:
+            raise VideoError("VIDEO_CONFIGURATION", "Cần min frames ≤ max frames ≤80 và cạnh dài ≤1600 px.")
+        manifest = json.loads((folder / "inputs.json").read_text(encoding="utf-8"))
+        source = folder / "source.video"
+        with source.open("rb") as stream:
+            fingerprint = hashlib.file_digest(stream, "sha256").hexdigest()
+        report["sourceSha256"] = fingerprint
+        report["sourceBytes"] = source.stat().st_size
+        if fingerprint != manifest["video"]["sha256"]:
+            raise VideoError("VIDEO_CHANGED", "Video đã thay đổi sau khi nhận; không xử lý dữ liệu không khớp hash.")
+        if source.stat().st_size > settings.max_video_bytes:
+            raise VideoError("VIDEO_LIMITS", "Video vượt giới hạn dung lượng cấu hình.")
+        budget.check()
+        probe_settings = replace(settings, video_probe_timeout=min(settings.video_probe_timeout, settings.video_timeout))
+        try:
+            metadata = inspect_video(source, probe_settings)
+        except ProbeError as error:
+            code = "VIDEO_LIMITS" if error.code in {"VIDEO_DURATION", "VIDEO_RESOLUTION"} else error.code
+            raise VideoError(code, str(error)) from None
         report["metadata"] = metadata
-        save(report_path, report)
-        sift = cv2.SIFT_create(nfeatures=1400)
-        for number, raw in enumerate(frames):
-            if number >= max_seconds*3+1:
-                raise VideoError("VIDEO_LIMITS", "Video vượt giới hạn thời lượng giải mã.")
-            frame = np.frombuffer(raw, np.uint8).reshape(h, w, 3)
-            info = describe(frame, sift)
-            path = candidate_dir / f"{number:04d}.jpg"
-            if not cv2.imwrite(str(path), cv2.cvtColor(frame, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95]):
-                raise OSError("Could not save candidate frame")
-            info.update({"file": path.name, "sampleTimeSeconds": round(number/3, 6)})
+        duration = metadata["durationSeconds"]
+        if duration < settings.min_video_seconds:
+            raise VideoError("VIDEO_TOO_SHORT", f"Video chỉ dài {duration:.2f} giây; cần ít nhất {settings.min_video_seconds:g} giây, nên quay chậm 25–45 giây quanh vật đứng yên.")
+        candidate_dir = folder / "video_candidates"
+        candidate_dir.mkdir()
+        decode_candidates(folder, source, settings, report, budget)
+        paths = sorted(candidate_dir.glob("*.jpg"))
+        if len(paths) > settings.max_video_seconds * settings.video_sample_fps:
+            raise VideoError("VIDEO_LIMITS", "Số khung giải mã vượt giới hạn thời lượng.")
+        sift = cv2.SIFT_create(nfeatures=quality.sift_features)
+        dimensions = set()
+        for number, path in enumerate(paths):
+            budget.check()
+            frame = cv2.imread(str(path))
+            if frame is None:
+                raise VideoError("INVALID_VIDEO", "Không đọc được khung hình FFmpeg đã xuất.")
+            h, w = frame.shape[:2]
+            if max(w, h) > settings.max_side or min(w, h) < 320:
+                raise VideoError("VIDEO_LIMITS", "Kích thước khung hình không phù hợp; cạnh ngắn cần ≥320 px.")
+            dimensions.add((w, h))
+            info = describe(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), sift, quality)
+            info.update(file=path.name, sampleTimeSeconds=round(number / settings.video_sample_fps, 6), width=w, height=h)
             candidates.append(info)
-            report["candidateCount"] = len(candidates)
-            if number % 9 == 0:
-                save(report_path, report)
+        if len(dimensions) != 1:
+            raise VideoError("VIDEO_DIMENSIONS_CHANGED", "Kích thước khung hình thay đổi trong video; hãy quay lại bằng một chế độ camera cố định.")
+        report["frameDimensions"] = list(next(iter(dimensions)))
         report["stage"] = "selecting_frames"
+        report["candidateCount"] = len(candidates)
         save(report_path, report)
-        selected, threshold = choose(candidates, duration, maximum=maximum)
-        images = folder / "images"
-        images.mkdir(exist_ok=False)
+        selected, threshold = choose(candidates, duration, maximum=settings.max_video_frames,
+                                     minimum=settings.min_video_frames, check=budget.check, quality=quality)
+        temporary_images = folder / "images_tmp"
+        temporary_images.mkdir()
         image_manifest = []
         for number, frame in enumerate(selected, 1):
-            target = images / f"{number:04d}.jpg"
+            budget.check()
+            target = temporary_images / f"{number:04d}.jpg"
             shutil.copyfile(candidate_dir / frame["file"], target)
             with target.open("rb") as stream:
                 digest = hashlib.file_digest(stream, "sha256").hexdigest()
             image_manifest.append({"file": target.name, "candidate": frame["file"], "sha256": digest,
-                "bytes": target.stat().st_size, "width": w, "height": h, "sampleTimeSeconds": frame["sampleTimeSeconds"]})
-        report.update({"status": "completed", "stage": "frames_ready", "selectedCount": len(selected),
-                       "selected": image_manifest, "relativeSharpnessThreshold": threshold,
-                       "firstLastMatch": correspondence(selected[0], selected[-1]),
-                       "warning": "Selection does not prove object-only matches, camera registration, full orbit or valid geometry."})
+                "bytes": target.stat().st_size, "width": frame["width"], "height": frame["height"],
+                "sampleTimeSeconds": frame["sampleTimeSeconds"]})
+        with source.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != fingerprint:
+                raise VideoError("VIDEO_CHANGED", "Video gốc thay đổi trong lúc xử lý; không công bố khung hình.")
+        temporary_images.rename(folder / "images")
+        temporary_images = None
         manifest["images"] = image_manifest
         save(folder / "inputs.json", manifest)
+        report.update(status="completed", stage="frames_ready", selectedCount=len(selected), selected=image_manifest,
+                      relativeSharpnessThreshold=threshold, firstLastMatch=correspondence(selected[0], selected[-1]),
+                      warning="2D selection does not prove object-only matches, camera registration, full orbit or valid geometry.")
         return report
+    except Exception as error:
+        failure = error if isinstance(error, VideoError) else VideoError("INVALID_VIDEO", "Không đọc/chọn được khung hình; kiểm tra video và các log trên PC.")
+        report.update(status="failed", error={"code": failure.code, "message": str(failure)})
+        raise failure from None
     finally:
-        frames.close()
-        report["candidates"] = [{k:v for k,v in frame.items() if not k.startswith("_")} for frame in candidates]
-        report["seconds"] = round(time.monotonic()-started, 3)
+        if temporary_images is not None:
+            shutil.rmtree(temporary_images)
+        report["candidates"] = [{k: v for k, v in frame.items() if not k.startswith("_")} for frame in candidates]
+        report["candidateCount"] = len(candidates)
+        provisional = [p for p in candidates if p.get("selected")]
+        report["provisionalSelectedCount"] = len(provisional)
+        report["rejectionReasons"] = dict(Counter(p.get("reason", "not_evaluated") for p in candidates if not p.get("selected")))
+        report["selectedSpanSeconds"] = round(provisional[-1]["sampleTimeSeconds"] - provisional[0]["sampleTimeSeconds"], 6) if provisional else 0
+        report["peakTreeRssMiB"] = round(budget.peak / 1024**2, 2)
+        report["seconds"] = round(time.monotonic() - budget.started, 3)
         save(report_path, report)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--folder", type=Path, required=True)
-    parser.add_argument("--max-seconds", type=int, default=60)
-    parser.add_argument("--max-frames", type=int, default=60)
-    parser.add_argument("--max-side", type=int, default=1280)
+    for name, kind in (("max-seconds", int), ("min-seconds", float), ("max-frames", int), ("min-frames", int),
+                       ("max-side", int), ("threads", int), ("sample-fps", int), ("timeout", float), ("memory-mib", int)):
+        parser.add_argument("--" + name, type=kind)
     args = parser.parse_args()
+    mapping = {"max_seconds": "max_video_seconds", "min_seconds": "min_video_seconds", "max_frames": "max_video_frames",
+               "min_frames": "min_video_frames", "max_side": "max_side", "threads": "threads",
+               "sample_fps": "video_sample_fps", "timeout": "video_timeout", "memory_mib": "video_memory_mib"}
     try:
-        extract(args.folder, max_seconds=args.max_seconds, maximum=args.max_frames, max_side=args.max_side)
+        settings = replace(Settings.from_env(), **{target: getattr(args, name) for name, target in mapping.items() if getattr(args, name) is not None})
+        report = extract(args.folder, settings=settings)
+        print(f"frames_ready: {report['selectedCount']} frames; reconstruction not run", flush=True)
         return 0
-    except Exception as error:
-        path = args.folder / "video_report.json"
-        try:
-            report = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            report = {}
-        report.update({"status": "failed", "error": {"code": error.code if isinstance(error, VideoError) else "INVALID_VIDEO",
-                       "message": str(error) if isinstance(error, VideoError) else "Không giải mã/chọn được khung hình video; xem video.log trên máy chủ."}})
-        save(path, report)
-        print(str(error), flush=True)
+    except (VideoError, ValueError) as error:
+        print(f"{error.code if isinstance(error, VideoError) else 'VIDEO_CONFIGURATION'}: {error}", flush=True)
         return 1
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+

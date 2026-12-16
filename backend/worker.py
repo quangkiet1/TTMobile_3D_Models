@@ -108,10 +108,19 @@ class Worker:
             event(folder, "processing", pipelineMode=mode, mock=mock)
             native_job = NativeJob()
             if row.get("source") == "video" and not mock:
+                config = json.loads(row["configuration"])
+                video_config = config.get("video", {})
+                def video_setting(key):
+                    return video_config.get(key, getattr(self.settings, key))
                 command = [sys.executable, "-u", "-m", "backend.video", "--folder", str(folder),
-                           "--max-seconds", str(self.settings.max_video_seconds),
-                           "--max-frames", str(self.settings.max_video_frames),
-                           "--max-side", str(json.loads(row["configuration"])["max_side"])]
+                           "--max-seconds", str(video_setting("max_video_seconds")),
+                           "--min-seconds", str(video_setting("min_video_seconds")),
+                           "--max-frames", str(video_setting("max_video_frames")),
+                           "--min-frames", str(video_setting("min_video_frames")),
+                           "--sample-fps", str(video_setting("video_sample_fps")),
+                           "--timeout", str(video_setting("video_timeout")),
+                           "--memory-mib", str(video_setting("video_memory_mib")),
+                           "--threads", str(config["threads"]), "--max-side", str(config["max_side"])]
                 with (folder / "video.log").open("wb") as output:
                     process = subprocess.Popen(command, cwd=ROOT, stdout=output, stderr=subprocess.STDOUT,
                                                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
@@ -126,7 +135,7 @@ class Worker:
                         self.store.heartbeat(os.getpid())
                         if self.stop.is_set():
                             raise InterruptedError("Worker shutdown requested")
-                        if time.monotonic() - started > min(self.settings.video_timeout, self.settings.pipeline_timeout):
+                        if time.monotonic() - started > min(video_setting("video_timeout"), self.settings.pipeline_timeout):
                             raise TimeoutError("Video preprocessing timeout")
                         self.stop.wait(.5)
                     try:
@@ -138,7 +147,7 @@ class Worker:
                         self.store.finish(scan_id, **failure)
                         return
                     count = video["selectedCount"]
-                    if not 12 <= count <= self.settings.max_video_frames:
+                    if not video_setting("min_video_frames") <= count <= video_setting("max_video_frames"):
                         raise ValueError("Invalid frame selector result")
                     self.store.selected_frames(scan_id, count)
                     row = self.store.get(scan_id)
