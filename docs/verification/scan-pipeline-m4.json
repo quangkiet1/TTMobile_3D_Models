@@ -1,0 +1,306 @@
+{
+  "milestone": 4,
+  "date": "2026-12-17",
+  "branch": "feature/scan-pipeline",
+  "status": "INCOMPLETE_VISUAL_QUALITY",
+  "milestone3RetestedBeforeStarting": true,
+  "sourceVideoSha256": "33899cbb6d20bd81dd47c6a2a1d659c25cc3c783a2982c381ddb9e7bbbaf02c2",
+  "paidOrCloudCalls": false,
+  "newDependencies": false,
+  "tests": {
+    "passed": 143,
+    "failed": 0,
+    "byModule": {
+      "backend.tests.test_backend": 31,
+      "backend.tests.test_filesystem": 6,
+      "backend.tests.test_meshy": 23,
+      "backend.tests.test_video": 23,
+      "backend.tests.test_video_mock": 21,
+      "backend.tests.test_viewer_review": 6,
+      "tools.photogrammetry.tests.test_camera_metadata": 6,
+      "tools.photogrammetry.tests.test_feature_masks": 7,
+      "tools.photogrammetry.tests.test_glb_orientation": 3,
+      "tools.photogrammetry.tests.test_learned_diagnostic": 2,
+      "tools.photogrammetry.tests.test_reconstruction_limits": 8,
+      "tools.photogrammetry.tests.test_sfm_report": 5,
+      "tools.photogrammetry.tests.test_tool_environment": 2
+    },
+    "evidence": "local_data/test_runs/scan_pipeline_m4/pytest_delivery.xml"
+  },
+  "trials": [
+    {
+      "name": "exhaustive_01",
+      "pipelineStatus": "completed",
+      "errorCode": null,
+      "cameraModels": [
+        {
+          "model": "0",
+          "registered_images": 3
+        },
+        {
+          "model": "1",
+          "registered_images": 34
+        }
+      ],
+      "sparseQuality": {
+        "registered_images": 34,
+        "image_count": 34,
+        "registered_ratio": 1.0,
+        "required_registered": 28,
+        "sparse_points": 924,
+        "mean_reprojection_error_px": 0.8170319399176037,
+        "registration_gate_passed": true,
+        "points_gate_passed": true,
+        "reprojection_gate_passed": true,
+        "passed": true
+      },
+      "seconds": 232.907,
+      "stages": [
+        "01_features",
+        "02_matching",
+        "03_sparse",
+        "04_sparse_export",
+        "05_undistort",
+        "06_dense_camera_export",
+        "07_import_mvs",
+        "08_dense_cpu",
+        "09_mesh",
+        "10_texture_glb",
+        "11_embed_textures"
+      ]
+    },
+    {
+      "name": "full_timeline_01",
+      "pipelineStatus": "failed",
+      "errorCode": "SFM_QUALITY_FAILED",
+      "cameraModels": [
+        {
+          "model": "0",
+          "registered_images": 46
+        },
+        {
+          "model": "1",
+          "registered_images": 10
+        }
+      ],
+      "sparseQuality": {
+        "registered_images": 46,
+        "image_count": 60,
+        "registered_ratio": 0.7666666666666667,
+        "required_registered": 48,
+        "sparse_points": 1356,
+        "mean_reprojection_error_px": 0.8304266455298632,
+        "registration_gate_passed": false,
+        "points_gate_passed": true,
+        "reprojection_gate_passed": true,
+        "passed": false
+      },
+      "seconds": 90.016,
+      "stages": [
+        "01_features",
+        "02_matching",
+        "03_sparse",
+        "04_sparse_export"
+      ]
+    },
+    {
+      "name": "sequential_01",
+      "pipelineStatus": "failed",
+      "errorCode": "SFM_QUALITY_FAILED",
+      "cameraModels": [
+        {
+          "model": "0",
+          "registered_images": 2
+        },
+        {
+          "model": "1",
+          "registered_images": 10
+        },
+        {
+          "model": "2",
+          "registered_images": 35
+        },
+        {
+          "model": "3",
+          "registered_images": 10
+        }
+      ],
+      "sparseQuality": {
+        "registered_images": 35,
+        "image_count": 60,
+        "registered_ratio": 0.5833333333333334,
+        "required_registered": 48,
+        "sparse_points": 754,
+        "mean_reprojection_error_px": 0.5755587452894471,
+        "registration_gate_passed": false,
+        "points_gate_passed": true,
+        "reprojection_gate_passed": true,
+        "passed": false
+      },
+      "seconds": 52.265,
+      "stages": [
+        "01_features",
+        "02_matching",
+        "03_sparse",
+        "04_sparse_export"
+      ]
+    }
+  ],
+  "actualApiWorker": {
+    "scanId": "bb407d8a-51b1-44f2-b16b-3385ac9efeea",
+    "frames": 34,
+    "candidateStage": "awaiting_viewer",
+    "nativeSparseQuality": {
+      "registered_images": 34,
+      "image_count": 34,
+      "registered_ratio": 1.0,
+      "required_registered": 28,
+      "sparse_points": 916,
+      "mean_reprojection_error_px": 0.8029259989837326,
+      "registration_gate_passed": true,
+      "points_gate_passed": true,
+      "reprojection_gate_passed": true,
+      "passed": true
+    },
+    "nativeSeconds": 245.234,
+    "nativeSteps": [
+      {
+        "name": "01_features",
+        "seconds": 15.078,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 582.84
+      },
+      {
+        "name": "02_matching",
+        "seconds": 11.5,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 76.97
+      },
+      {
+        "name": "03_sparse",
+        "seconds": 4.015,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 69.13
+      },
+      {
+        "name": "04_sparse_export",
+        "seconds": 0.547,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 7.86
+      },
+      {
+        "name": "05_undistort",
+        "seconds": 0.875,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 133.57
+      },
+      {
+        "name": "06_dense_camera_export",
+        "seconds": 0.281,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 8.03
+      },
+      {
+        "name": "07_import_mvs",
+        "seconds": 0.282,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 5.89
+      },
+      {
+        "name": "08_dense_cpu",
+        "seconds": 191.109,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 153.8
+      },
+      {
+        "name": "09_mesh",
+        "seconds": 2.406,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 73.83
+      },
+      {
+        "name": "10_texture_glb",
+        "seconds": 16.265,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 199.01
+      },
+      {
+        "name": "11_embed_textures",
+        "seconds": 0.547,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 30.07
+      },
+      {
+        "name": "12_orient",
+        "seconds": 0.547,
+        "exit_code": 0,
+        "sampled_peak_tree_rss_MiB": 33.93
+      }
+    ],
+    "downloadedBytes": 1901148,
+    "model": {
+      "bytes": 1901148,
+      "sha256": "ee3ca1bb1fa8a9b0c93fabd87ead05904ce9966a02ef4e462095d24f206831b6",
+      "vertices": 26425,
+      "triangles": 40320,
+      "textured_primitives": 1,
+      "embedded_textures": {
+        "0": {
+          "dimensions": [
+            2048,
+            2048
+          ],
+          "format": "PNG"
+        }
+      },
+      "mesh_local_bounds": [
+        [
+          0.6740536093711853,
+          -3.5047569274902344,
+          4.106271266937256
+        ],
+        [
+          3.643106698989868,
+          2.5129075050354004,
+          6.855103969573975
+        ]
+      ],
+      "note": "Structural check only; visual quality and coverage require inspection.",
+      "viewerVerified": false
+    },
+    "finalStatus": "failed",
+    "finalError": "MODEL_VISUAL_REJECTED",
+    "androidHashMatched": true,
+    "rendererLoaded": true,
+    "visualAccepted": false
+  },
+  "khronos": {
+    "errors": 0,
+    "warnings": 0,
+    "version": "2.0.0-dev.3.10"
+  },
+  "phone": {
+    "device": "TECNO CM5",
+    "android": 16,
+    "installedNewApk": false,
+    "viewerChanged": false,
+    "manualUsbImport": true,
+    "videoScreenStillMock": true,
+    "preservation": {
+      "originalFiles": 85,
+      "unchangedUserDataFiles": 84,
+      "changedUserDataFiles": [],
+      "runtimeMarkerChanges": [
+        "files/profileInstalled"
+      ],
+      "note": "Only Android ProfileInstaller marker may change during app launch; all other pre-existing files retain SHA-256. Three new labelled test models were imported."
+    }
+  },
+  "limitations": [
+    "Incomplete shell; back/top/bottom missing",
+    "Native camera registration is not proof of object surface completeness",
+    "Camera image-up is a heuristic; no gravity/metric-scale guarantee",
+    "Real Android recording/upload/download/review end-to-end has not been enabled or tested"
+  ],
+  "evidenceRoot": "local_data/test_runs/scan_pipeline_m4"
+}

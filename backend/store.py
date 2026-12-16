@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+from dataclasses import asdict
 from datetime import datetime, timezone
 import json
 import sqlite3
@@ -70,6 +71,8 @@ class Store:
                 raise QueueFull()
             config = {"max_side": self.settings.max_side, "threads": self.settings.threads,
                       "pipeline_mode": self.settings.pipeline_mode,
+                      "pipeline_timeout": self.settings.pipeline_timeout,
+                      "reconstruction": asdict(self.settings.reconstruction),
                       "video": {key: getattr(self.settings, key) for key in (
                           "max_video_seconds", "min_video_seconds", "max_video_frames", "min_video_frames",
                           "video_sample_fps", "video_timeout", "video_memory_mib")}}
@@ -126,6 +129,29 @@ class Store:
             db.execute("UPDATE scans SET status=?,finished_at=?,model=?,error=?,processes='[]' WHERE id=? AND status='processing'",
                        ("failed" if code else "completed", utcnow(), json.dumps(model) if model else None,
                         json.dumps(error, ensure_ascii=False) if error else None, scan_id))
+
+    def await_viewer(self, scan_id, model):
+        with self.connection() as db:
+            db.execute("UPDATE scans SET stage='awaiting_viewer',model=?,processes='[]',progress=NULL WHERE id=? AND status='processing'",
+                       (json.dumps({**model, "viewerVerified": False}), scan_id))
+
+    def review_model(self, scan_id, sha256, loaded, accepted):
+        """Hash-bound, idempotent review. A generated file alone is not done."""
+        with self.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM scans WHERE id=?", (scan_id,)).fetchone()
+            model = json.loads(row["model"]) if row and row["model"] else None
+            approved = loaded and accepted
+            if row and row["status"] == "completed" and approved and model and model["sha256"] == sha256 and model.get("viewerVerified"):
+                return
+            if not row or row["status"] != "processing" or row["stage"] != "awaiting_viewer" or not model or model["sha256"] != sha256:
+                raise RequestConflict()
+            model["viewerVerified"] = loaded
+            error = None if approved else ({"code": "VIEWER_RENDER_FAILED", "message": "GLB dựng được nhưng không mở được bằng viewer Android; chưa nghiệm thu scan. Dữ liệu và log vẫn được giữ."} if not loaded else
+                {"code": "MODEL_VISUAL_REJECTED", "message": "GLB mở được nhưng chất lượng hình dạng hoặc độ phủ chưa đạt. Giữ kết quả thử và video gốc để chẩn đoán; không thay bằng mô hình mẫu."})
+            db.execute("UPDATE scans SET status=?,stage=?,finished_at=?,model=?,error=? WHERE id=?",
+                       ("completed" if approved else "failed", "completed" if approved else "viewer_failed", utcnow(),
+                        json.dumps(model) if approved else None, json.dumps(error, ensure_ascii=False) if error else None, scan_id))
 
     def interrupted(self):
         with self.connection() as db:

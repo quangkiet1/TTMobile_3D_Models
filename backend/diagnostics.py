@@ -3,6 +3,13 @@ import json
 
 
 def reconstruction_failure(report):
+    code = report.get('error_code')
+    if code == 'RECONSTRUCTION_BUSY':
+        return {'code': code, 'message': 'PC đang dựng một mô hình khác. Giữ một worker thật và thử lại sau; video gốc được giữ nguyên.'}
+    if code in {'SFM_NO_MODEL', 'SFM_QUALITY_FAILED', 'SFM_INVALID_MODEL'}:
+        return {'code': code, 'message': 'Chưa đạt chất lượng camera/điểm 3D nên đã dừng trước OpenMVS. Xem sparse_quality.json và log sparse trên PC; video gốc được giữ nguyên.'}
+    if code in {'RECONSTRUCTION_LOW_MEMORY', 'RECONSTRUCTION_MEMORY_LIMIT', 'RECONSTRUCTION_TIMEOUT', 'RECONSTRUCTION_LOW_DISK', 'MODEL_TOO_LARGE'}:
+        return {'code': code, 'message': 'Pipeline đã dừng vì giới hạn RAM, thời gian, dung lượng đĩa hoặc kích thước GLB. Xem báo cáo bước lỗi trên PC; đóng bớt ứng dụng hoặc giảm độ phân giải rồi thử phiên mới.'}
     error = report.get('error')
     if not isinstance(error, str):
         return None

@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 import subprocess
+import sys
 import time
 
 from PIL import Image, ImageOps, TiffImagePlugin
@@ -13,6 +14,8 @@ import psutil
 
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}
 
 
@@ -116,23 +119,38 @@ def prepare_images(source, output, max_side):
     return result
 
 
-def execute(name, command, folder, environment, report, timeout=7200):
+class ResourceLimitError(RuntimeError):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def execute(name, command, folder, environment, report, timeout=7200, *, limits=None):
+    from backend.processes import NativeJob, kill_recorded, process_snapshot
     log = folder / f"{name}.log"
     entry = {"name": name, "command": [str(arg) for arg in command], "log": log.name}
     report["steps"].append(entry)
     save_json(folder / "report.json", report)
+    if limits and psutil.virtual_memory().available < limits.minimum_available_mib * 2**20:
+        entry.update(skipped=True, error_code="RECONSTRUCTION_LOW_MEMORY")
+        save_json(folder / "report.json", report)
+        raise ResourceLimitError("RECONSTRUCTION_LOW_MEMORY", f"Not enough RAM before {name}; require {limits.minimum_available_mib} MiB available. Close unused applications and retry in a new job.")
     print(f"[{name}] starting (log: {log.name})", flush=True)
     start = time.monotonic()
     peak_rss, cpu_times = 0, {}
     previous_native_logs = set(folder.glob("*-*.log"))
     with log.open("w", encoding="utf-8") as output:
-        process = subprocess.Popen(
-            [str(arg) for arg in command], cwd=folder, env=environment,
-            stdout=output, stderr=subprocess.STDOUT,
-            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
-        )
-        observer = psutil.Process(process.pid)
+        process = None
+        job = NativeJob()
         try:
+            process = subprocess.Popen(
+                [str(arg) for arg in command], cwd=folder, env=environment,
+                stdout=output, stderr=subprocess.STDOUT,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+                start_new_session=os.name != "nt",
+            )
+            job.attach(process.pid)
+            observer = psutil.Process(process.pid)
             while process.poll() is None:
                 rss = 0
                 try:
@@ -147,23 +165,23 @@ def execute(name, command, folder, environment, report, timeout=7200):
                     except psutil.Error:
                         pass
                 peak_rss = max(peak_rss, rss)
+                if limits and rss > limits.memory_mib * 2**20:
+                    raise ResourceLimitError("RECONSTRUCTION_MEMORY_LIMIT", f"{name} exceeded {limits.memory_mib} MiB RSS budget. Reduce image resolution or close unused applications.")
                 if time.monotonic() - start > timeout:
                     raise TimeoutError(f"{name} exceeded {timeout} seconds")
                 time.sleep(0.25)
-        except BaseException:
-            try:
-                for child in observer.children(recursive=True):
-                    child.kill()
-                observer.kill()
-            except psutil.Error:
-                pass
-            process.wait()
+        except BaseException as error:
+            if process is not None and process.poll() is None:
+                kill_recorded(process_snapshot(process.pid))
+                process.wait(timeout=10)
             entry["interrupted"] = True
+            entry["error_code"] = getattr(error, "code", "RECONSTRUCTION_TIMEOUT" if isinstance(error, TimeoutError) else "NATIVE_INTERRUPTED")
             raise
         finally:
+            job.close()
             entry.update({
                 "seconds": round(time.monotonic() - start, 3),
-                "exit_code": process.poll(),
+                "exit_code": process.poll() if process is not None else None,
                 "sampled_peak_tree_rss_MiB": round(peak_rss / 2**20, 2),
                 "sampled_cpu_seconds": round(sum(cpu_times.values()), 3),
                 "sampling_interval_seconds": 0.25,

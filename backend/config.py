@@ -30,6 +30,33 @@ class VideoQuality:
 
 
 @dataclass(frozen=True)
+class ReconstructionLimits:
+    memory_mib: int = 1536
+    minimum_available_mib: int = 1024
+    step_timeout_seconds: float = 900
+    min_registered_ratio: float = 0.8
+    min_sparse_points: int = 100
+    max_reprojection_error: float = 4.0
+
+    def __post_init__(self):
+        if not 256 <= self.memory_mib <= 8192 or not 256 <= self.minimum_available_mib <= 8192:
+            raise ValueError("Reconstruction RAM budgets must be 256..8192 MiB")
+        if not 1 <= self.step_timeout_seconds <= 7200 or not .5 <= self.min_registered_ratio <= 1:
+            raise ValueError("Invalid reconstruction timeout or camera ratio")
+        if self.min_sparse_points < 1 or not 0 < self.max_reprojection_error <= 20:
+            raise ValueError("Invalid sparse quality limits")
+
+    @classmethod
+    def from_env(cls):
+        return cls(memory_mib=int(os.environ.get("SCAN_RECONSTRUCTION_MEMORY_MIB", "1536")),
+                   minimum_available_mib=int(os.environ.get("SCAN_RECONSTRUCTION_MIN_AVAILABLE_MIB", "1024")),
+                   step_timeout_seconds=float(os.environ.get("SCAN_RECONSTRUCTION_STEP_TIMEOUT_SECONDS", "900")),
+                   min_registered_ratio=float(os.environ.get("SCAN_MIN_REGISTERED_RATIO", ".8")),
+                   min_sparse_points=int(os.environ.get("SCAN_MIN_SPARSE_POINTS", "100")),
+                   max_reprojection_error=float(os.environ.get("SCAN_MAX_REPROJECTION_ERROR", "4")))
+
+
+@dataclass(frozen=True)
 class Settings:
     data_dir: Path | None = None
     pipeline_mode: str = "mock"
@@ -53,6 +80,7 @@ class Settings:
     pipeline_timeout: float = 7200
     max_side: int = 1280
     threads: int = 2
+    reconstruction: ReconstructionLimits = field(default_factory=ReconstructionLimits)
     meshy_key: str = field(default="", repr=False)
     meshy_allow_credits: bool = False
     meshy_timeout: float = 900
@@ -94,6 +122,7 @@ class Settings:
             pipeline_timeout=float(os.environ.get("SCAN_TIMEOUT_SECONDS", "7200")),
             max_side=int(os.environ.get("SCAN_MAX_SIDE", "1280")),
             threads=int(os.environ.get("SCAN_THREADS", "2")),
+            reconstruction=ReconstructionLimits.from_env(),
             max_video_bytes=int(os.environ.get("SCAN_MAX_VIDEO_BYTES", str(250 * 1024**2))),
             max_video_seconds=int(os.environ.get("SCAN_MAX_VIDEO_SECONDS", "60")),
             max_video_frames=int(os.environ.get("SCAN_MAX_VIDEO_FRAMES", "40")),

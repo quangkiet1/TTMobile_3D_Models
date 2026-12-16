@@ -9,11 +9,11 @@ from uuid import UUID, uuid4
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .config import MESHY_MAX_FILE_BYTES, MESHY_MAX_PHOTOS, MOCK_NOTICE, Settings
 from .diagnostics import saved_reconstruction_failure
-from .store import Store
+from .store import RequestConflict, Store
 from .uploads import accept_uploads, accept_video
 
 logger = logging.getLogger(__name__)
@@ -22,6 +22,13 @@ logger = logging.getLogger(__name__)
 class ScanError(BaseModel):
     code: str
     message: str
+
+
+class ViewerReview(BaseModel):
+    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    loaded: bool = Field(strict=True)
+    accepted: bool = Field(strict=True)
+    renderer: Literal["android-model-viewer"]
 
 
 class ScanView(BaseModel):
@@ -170,7 +177,8 @@ def create_app(settings=None):
                                                 409: {"description": "Scan not completed"}, 410: {"description": "Model missing"}})
     def model(scan_id: UUID):
         row = get(str(scan_id))
-        if row["status"] != "completed":
+        preview = row["status"] == "processing" and row["stage"] == "awaiting_viewer" and bool(row["model"])
+        if row["status"] != "completed" and not preview:
             raise HTTPException(409, detail={"code": "MODEL_NOT_READY", "message": "Phiên chưa hoàn tất thành công.", "status": row["status"]})
         path = settings.scan_dir(scan_id) / "model.glb"
         if not path.is_file():
@@ -184,7 +192,27 @@ def create_app(settings=None):
         return FileResponse(path, media_type="model/gltf-binary", filename=f"{'MOCK_' if mock else ''}{scan_id}.glb",
                             headers={"ETag": f'"{metadata["sha256"]}"', "Cache-Control": "private, no-cache",
                                      "X-Scan-Pipeline": "mock" if mock else "real",
-                                     "X-Scan-Result": "mock-sample-not-a-scan" if mock else "reconstruction"})
+                                     "X-Scan-Result": "mock-sample-not-a-scan" if mock else "candidate-awaiting-viewer" if preview else "reconstruction"})
+
+    @app.post("/scans/{scan_id}/viewer-review", response_model=ScanView)
+    def viewer_review(scan_id: UUID, review: ViewerReview):
+        row = get(str(scan_id))
+        if settings.pipeline_mode != "real" or not settings.video_only or row["source"] != "video":
+            raise HTTPException(409, detail={"code": "REVIEW_NOT_APPLICABLE", "message": "Xác nhận viewer chỉ áp dụng cho kết quả video dựng thật."})
+        path = settings.scan_dir(scan_id) / "model.glb"
+        if review.loaded:
+            metadata = json.loads(row["model"]) if row["model"] else None
+            if not metadata or not path.is_file():
+                raise HTTPException(409, detail={"code": "MODEL_NOT_READY", "message": "Chưa có GLB chờ xác nhận."})
+            with path.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            if digest != review.sha256 or path.stat().st_size != metadata["bytes"]:
+                raise HTTPException(409, detail={"code": "MODEL_DAMAGED", "message": "Hash hoặc dung lượng GLB không khớp kết quả chờ xác nhận."})
+        try:
+            app.state.store.review_model(str(scan_id), review.sha256, review.loaded, review.accepted)
+        except RequestConflict:
+            raise HTTPException(409, detail={"code": "REVIEW_CONFLICT", "message": "Job không chờ xác nhận hoặc hash mô hình không khớp."}) from None
+        return view(get(str(scan_id)), settings.scan_dir(scan_id))
 
     return app
 

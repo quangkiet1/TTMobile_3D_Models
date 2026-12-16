@@ -1,0 +1,18 @@
+{
+  "milestone": 3,
+  "retest": "PASS",
+  "commit": "645083c",
+  "testsPassed": 104,
+  "realVideoPreprocessing": "PASS",
+  "frames": 34,
+  "dimensions": [
+    720,
+    1280
+  ],
+  "matchesPreviousRun": true,
+  "originalVideoAndManifestPreserved": true,
+  "reconstructionStatus": "not_run",
+  "sourceSha256": "33899cbb6d20bd81dd47c6a2a1d659c25cc3c783a2982c381ddb9e7bbbaf02c2",
+  "seconds": 19.484,
+  "peakTreeRssMiB": 128.09
+}

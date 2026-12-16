@@ -121,3 +121,7 @@ Các lệnh kiểm thử dùng dữ liệu tạm độc lập, không đụng d�
 **Kết luận: Mốc 3 PASS trong phạm vi tiền xử lý.** Bộ 34 khung thật ở `local_data/test_runs/scan_pipeline_m3/sample_fps_6_target_50/images/`; báo cáo cùng thư mục là `video_report.json`. Scan/dựng GLB thật chưa nghiệm thu.
 
 Giới hạn: chọn khung đạt tiêu chí không chứng minh người quay đi đủ 360°, vật đứng yên, có parallax 3D hoặc vật thể được tách nền. Video phẳng/pan có thể vượt selector; fixture pan 2D chỉ kiểm tra thuật toán/codec. Camera đăng ký, geometry, texture và mở GLB thật phải kiểm chứng riêng ở **Mốc 4**. Dừng sau báo cáo và commit Mốc 3, chờ người dùng duyệt.
+
+## Kiểm thử lại trước khi bắt đầu Mốc 4
+
+Theo yêu cầu tiếp theo của người dùng, đã kiểm thử lại commit **`645083c`** trước khi viết mã/chạy dựng hình Mốc 4: backend **104/104 PASS trong 122,38 s**. Chạy lại video thật vào thư mục mới chọn đúng **34 ảnh 720×1280**, toàn bộ manifest/hash từng ảnh khớp lần bàn giao. Thời gian tiền xử lý **19,484 s**, RSS cây tiến trình quan sát **128,09 MiB**. Video và manifest gốc không đổi; không tạo GLB trong phép thử Mốc 3. [Kết quả kiểm thử lại](verification/scan-pipeline-m3-retest.json). Bằng chứng local: `local_data/test_runs/scan_pipeline_m3_recheck_01/`.

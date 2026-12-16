@@ -17,29 +17,79 @@ import time
 import psutil
 
 from probe import find_binary, tool_environment
-from support import ROOT, execute, prepare_images, save_json
+from support import ROOT, ResourceLimitError, execute, prepare_images, save_json
 from validate_glb import validate
+from backend.config import ReconstructionLimits, Settings
+from backend.processes import WorkerLock
+
+RECONSTRUCTION_LOCK = ROOT / "local_data" / "reconstruction.lock"
 
 
 def arguments():
+    settings = Settings.from_env()
+    limits = settings.reconstruction
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--images", required=True, type=Path)
     parser.add_argument("--name", default=datetime.now().strftime("scan_%Y%m%d_%H%M%S_%f"))
     parser.add_argument("--output-dir", type=Path, help="New output directory; must not already exist")
-    parser.add_argument("--max-side", type=int, default=1280)
-    parser.add_argument("--threads", type=int, default=2)
+    parser.add_argument("--max-side", type=int, default=settings.max_side)
+    parser.add_argument("--threads", type=int, default=settings.threads)
     parser.add_argument("--dense-level", type=int, choices=[0, 1, 2], default=1)
     parser.add_argument("--dense-method", choices=["patchmatch", "sgm"], default="patchmatch")
-    parser.add_argument("--min-registered-ratio", type=float, default=0.8)
+    parser.add_argument("--min-registered-ratio", type=float, default=limits.min_registered_ratio)
+    parser.add_argument("--min-sparse-points", type=int, default=limits.min_sparse_points)
+    parser.add_argument("--max-reprojection-error", type=float, default=limits.max_reprojection_error)
+    parser.add_argument("--memory-mib", type=int, default=limits.memory_mib)
+    parser.add_argument("--min-available-mib", type=int, default=limits.minimum_available_mib)
+    parser.add_argument("--step-timeout", type=float, default=limits.step_timeout_seconds)
+    parser.add_argument("--total-timeout", type=float, default=settings.pipeline_timeout)
+    parser.add_argument("--matcher", choices=["exhaustive", "sequential"], default="exhaustive")
+    parser.add_argument("--camera-model", choices=["SIMPLE_RADIAL", "SIMPLE_PINHOLE", "PINHOLE", "OPENCV"], default="SIMPLE_RADIAL")
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", args.name):
         parser.error("--name must contain only letters, digits, underscores and hyphens (max 80)")
-    if not 640 <= args.max_side <= 2560 or not 1 <= args.threads <= 8:
-        parser.error("Use --max-side 640..2560 and --threads 1..8 on this CPU setup")
+    if not 640 <= args.max_side <= 1600 or not 1 <= args.threads <= 8:
+        parser.error("Use --max-side 640..1600 and --threads 1..8 on this CPU setup")
     if not 0.5 <= args.min_registered_ratio <= 1:
         parser.error("--min-registered-ratio must be between 0.5 and 1")
     args.images = args.images.resolve()
+    if args.total_timeout <= 0:
+        parser.error("Total timeout must be positive")
+    try:
+        reconstruction_limits(args)
+    except ValueError as error:
+        parser.error(str(error))
     return args
+
+
+def reconstruction_limits(args):
+    return ReconstructionLimits(memory_mib=args.memory_mib, minimum_available_mib=args.min_available_mib,
+                                step_timeout_seconds=args.step_timeout, min_registered_ratio=args.min_registered_ratio,
+                                min_sparse_points=args.min_sparse_points, max_reprojection_error=args.max_reprojection_error)
+
+
+def sparse_quality(folder, registered, image_count, limits):
+    """Inspect the chosen single model; never sum disconnected reconstructions."""
+    points = []
+    for line in (folder / "points3D.txt").read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        fields = line.split()
+        if len(fields) < 10 or not all(math.isfinite(float(value)) for value in fields[1:4] + [fields[7]]):
+            raise ResourceLimitError("SFM_INVALID_MODEL", "Sparse model contains invalid points or reprojection errors")
+        error = float(fields[7])
+        if error < 0:
+            raise ResourceLimitError("SFM_INVALID_MODEL", "Sparse reprojection error cannot be negative")
+        points.append(error)
+    mean = sum(points) / len(points) if points else None
+    required = max(6, math.ceil(image_count * limits.min_registered_ratio))
+    result = {"registered_images": registered, "image_count": image_count, "registered_ratio": registered / image_count,
+              "required_registered": required, "sparse_points": len(points), "mean_reprojection_error_px": mean,
+              "registration_gate_passed": registered >= required,
+              "points_gate_passed": len(points) >= limits.min_sparse_points,
+              "reprojection_gate_passed": mean is not None and mean <= limits.max_reprojection_error}
+    result["passed"] = all(result[key] for key in ("registration_gate_passed", "points_gate_passed", "reprojection_gate_passed"))
+    return result
 
 
 def colmap_options(executable, command, environment, folder):
@@ -63,6 +113,8 @@ def select_flag(help_text, *names):
 
 
 def reconstruct(args, folder, report):
+    limits = reconstruction_limits(args)
+    start = time.monotonic()
     colmap = find_binary("colmap", "colmap.exe")
     importer = find_binary("openmvs", "InterfaceCOLMAP.exe")
     densifier = find_binary("openmvs", "DensifyPointCloud.exe")
@@ -71,6 +123,7 @@ def reconstruct(args, folder, report):
     environment = tool_environment()
     for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
         environment[variable] = str(args.threads)
+    environment["CUDA_VISIBLE_DEVICES"] = ""
     report["toolchain"] = json.loads(Path(__file__).with_name("toolchain.json").read_text())
     report["hardware_snapshot"] = {
         "os": platform.platform(), "logical_cpus": os.cpu_count(),
@@ -78,8 +131,13 @@ def reconstruct(args, folder, report):
         "available_ram_GiB_at_start": round(psutil.virtual_memory().available / 2**30, 2),
         "free_disk_GiB": round(shutil.disk_usage(folder).free / 2**30, 2),
     }
-    if psutil.virtual_memory().available < 0.8 * 2**30:
-        raise RuntimeError("Less than 0.8 GiB RAM available. Close unused applications before retrying.")
+    if psutil.virtual_memory().available < limits.minimum_available_mib * 2**20:
+        raise ResourceLimitError("RECONSTRUCTION_LOW_MEMORY", "Insufficient free RAM for the configured CPU pipeline; close unused applications and retry.")
+    if shutil.disk_usage(folder).free < 2 * 2**30:
+        raise ResourceLimitError("RECONSTRUCTION_LOW_DISK", "Less than 2 GiB free disk space for reconstruction")
+    source_files = [p for p in args.images.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}]
+    if not 8 <= len(source_files) <= 80:
+        raise ValueError("Reconstruction requires 8..80 input frames; no implicit truncation")
     inputs = prepare_images(args.images, folder / "images", args.max_side)
     report["image_count"] = inputs["image_count"]
     if (args.images / "source.json").exists():
@@ -88,10 +146,15 @@ def reconstruct(args, folder, report):
     print(f"Prepared {inputs['image_count']} images, max side {args.max_side}, threads {args.threads}", flush=True)
 
     def run(name, executable, *options):
-        execute(name, [executable, *options], folder, environment, report)
+        remaining = args.total_timeout - (time.monotonic() - start)
+        if remaining <= 0:
+            raise ResourceLimitError("RECONSTRUCTION_TIMEOUT", "Total reconstruction timeout reached")
+        execute(name, [executable, *options], folder, environment, report,
+                timeout=min(limits.step_timeout_seconds, remaining), limits=limits)
 
     feature_help = colmap_options(colmap, "feature_extractor", environment, folder)
-    matching_help = colmap_options(colmap, "exhaustive_matcher", environment, folder)
+    matching_command = args.matcher + "_matcher"
+    matching_help = colmap_options(colmap, matching_command, environment, folder)
     gpu_extract = select_flag(feature_help, "--FeatureExtraction.use_gpu", "--SiftExtraction.use_gpu")
     threads_extract = select_flag(feature_help, "--FeatureExtraction.num_threads", "--SiftExtraction.num_threads")
     gpu_match = select_flag(matching_help, "--FeatureMatching.use_gpu", "--SiftMatching.use_gpu")
@@ -100,11 +163,11 @@ def reconstruct(args, folder, report):
     shared_camera = "1" if inputs["all_same_dimensions"] and inputs.get('all_same_camera_metadata', True) else "0"
     run("01_features", colmap, "feature_extractor",
         "--database_path", database, "--image_path", folder / "images",
-        "--ImageReader.camera_model", "SIMPLE_RADIAL",
+        "--ImageReader.camera_model", args.camera_model,
         "--ImageReader.single_camera", shared_camera,
         gpu_extract, "0", threads_extract, str(args.threads),
         "--SiftExtraction.max_num_features", "4096")
-    run("02_matching", colmap, "exhaustive_matcher", "--database_path", database,
+    run("02_matching", colmap, matching_command, "--database_path", database,
         gpu_match, "0", threads_match, str(args.threads))
     sparse = folder / "sparse"
     sparse.mkdir()
@@ -119,24 +182,25 @@ def reconstruct(args, folder, report):
                 count = struct.unpack("<Q", stream.read(8))[0]
             candidates.append((count, model))
     if not candidates:
-        raise RuntimeError("SfM produced no registered model. Check overlap, focus, surface texture and lighting.")
+        report["sparse_models"] = []
+        raise ResourceLimitError("SFM_NO_MODEL", "SfM produced no registered model. Check overlap, focus, surface texture and lighting.")
+    report["sparse_models"] = [{"model": model.name, "registered_images": count} for count, model in candidates]
     registered, chosen = max(candidates, key=lambda item: item[0])
     report["registered_images"] = registered
     report["registered_ratio"] = registered / inputs["image_count"]
-    required = max(6, math.ceil(inputs["image_count"] * args.min_registered_ratio))
-    if registered < required:
-        raise RuntimeError(f"Only {registered}/{inputs['image_count']} cameras registered; require {required}. See sparse logs.")
     text_model = folder / "sparse_text"
     text_model.mkdir()
     run("04_sparse_export", colmap, "model_converter", "--input_path", chosen,
         "--output_path", text_model, "--output_type", "TXT")
-    report["sparse_points"] = sum(
-        bool(line.strip()) and not line.startswith("#")
-        for line in (text_model / "points3D.txt").read_text().splitlines()
-    )
+    quality = sparse_quality(text_model, registered, inputs["image_count"], limits)
+    report.update(sparse_quality=quality, sparse_points=quality["sparse_points"])
+    save_json(folder / "sparse_quality.json", quality)
+    save_json(folder / "report.json", report)
+    if not quality["passed"]:
+        raise ResourceLimitError("SFM_QUALITY_FAILED", f"Sparse quality rejected: {registered}/{inputs['image_count']} cameras registered; require {quality['required_registered']}; {quality['sparse_points']} points; mean reprojection error {quality['mean_reprojection_error_px']}. See sparse_quality.json.")
     run("05_undistort", colmap, "image_undistorter", "--image_path", folder / "images",
         "--input_path", chosen, "--output_path", folder / "dense", "--output_type", "COLMAP",
-        "--max_image_size", str(args.max_side))
+        "--max_image_size", str(args.max_side), "--num_threads", str(args.threads))
     # Export COLMAP text as well: older OpenMVS binaries can then avoid binary-version differences.
     run("06_dense_camera_export", colmap, "model_converter", "--input_path", folder / "dense" / "sparse",
         "--output_path", folder / "dense" / "sparse", "--output_type", "TXT")
@@ -156,8 +220,12 @@ def reconstruct(args, folder, report):
         "--export-type", "glb", "--max-texture-size", "2048", "--max-threads", str(args.threads),
         "--global-seam-leveling", "0", "--local-seam-leveling", "0")
     run("11_embed_textures", sys.executable, Path(__file__).with_name("pack_glb.py"),
-        folder / "textured.glb", folder / "model.glb")
-    report["model"] = validate(folder / "model.glb")
+        folder / "textured.glb", folder / "model_unoriented.glb")
+    run("12_orient", sys.executable, Path(__file__).with_name("orient_glb.py"),
+        folder / "model_unoriented.glb", text_model / "images.txt", folder / "model.glb")
+    if (folder / "model.glb").stat().st_size > 100 * 1024**2:
+        raise ResourceLimitError("MODEL_TOO_LARGE", "GLB exceeds the Android library limit of 100 MiB")
+    report["model"] = validate(folder / "model.glb", require_embedded=True)
     save_json(folder / "model_validation.json", report["model"])
     report["quality_review"] = "pending visual inspection; no claim of full coverage or metric scale"
 
@@ -174,12 +242,22 @@ def main():
     start = time.monotonic()
     code = 0
     try:
-        reconstruct(args, folder, report)
+        RECONSTRUCTION_LOCK.parent.mkdir(parents=True, exist_ok=True)
+        lease = WorkerLock(RECONSTRUCTION_LOCK)
+        try:
+            lease.__enter__()
+        except RuntimeError:
+            raise ResourceLimitError("RECONSTRUCTION_BUSY", "Another CPU reconstruction is already running on this PC. Keep one real worker and retry in a new job.") from None
+        try:
+            reconstruct(args, folder, report)
+        finally:
+            lease.__exit__(None, None, None)
         report["status"] = "completed"
         print(f"New textured GLB validated: {folder / 'model.glb'}", flush=True)
     except (Exception, KeyboardInterrupt) as error:
         report["status"] = "failed"
         report["error"] = str(error) or type(error).__name__
+        report["error_code"] = getattr(error, "code", "RECONSTRUCTION_TIMEOUT" if isinstance(error, TimeoutError) else "PIPELINE_FAILED")
         print(f"FAILED: {report['error']}", file=sys.stderr, flush=True)
         code = 1
     finally:

@@ -1,5 +1,6 @@
 """Run from the repository root: python -m backend.worker (exactly one worker)."""
 import argparse
+from dataclasses import asdict
 import json
 import logging
 import os
@@ -41,9 +42,16 @@ def preflight():
 def pipeline_command(settings, row):
     folder = settings.scan_dir(row["id"])
     config = json.loads(row["configuration"])
-    return [sys.executable, "-u", str(ROOT / "tools/photogrammetry/run_pipeline.py"),
+    command = [sys.executable, "-u", str(ROOT / "tools/photogrammetry/run_pipeline.py"),
             "--images", str(folder / "images"), "--output-dir", str(folder / "work"),
             "--max-side", str(config["max_side"]), "--threads", str(config["threads"])]
+    limits = config.get("reconstruction", asdict(settings.reconstruction))
+    for flag, key in (("memory-mib", "memory_mib"), ("min-available-mib", "minimum_available_mib"),
+                      ("step-timeout", "step_timeout_seconds"), ("min-registered-ratio", "min_registered_ratio"),
+                      ("min-sparse-points", "min_sparse_points"), ("max-reprojection-error", "max_reprojection_error")):
+        command.extend(["--" + flag, str(limits[key])])
+    command.extend(["--total-timeout", str(config.get("pipeline_timeout", settings.pipeline_timeout))])
+    return command
 
 
 def read_report(folder):
@@ -70,6 +78,8 @@ class Worker:
 
     def recover(self):
         for row in self.store.interrupted():
+            if row["stage"] == "awaiting_viewer" and row["model"]:
+                continue  # No native process remains; review survives worker restarts.
             if self.settings.video_only and row["source"] != "video":
                 self.store.finish(row["id"], code="VIDEO_ONLY", message="Worker này chỉ nhận video, không xử lý ảnh hoặc cloud.")
                 continue
@@ -193,6 +203,10 @@ class Worker:
             shutil.copyfile(folder / "work/model.glb", temporary)
             temporary.replace(folder / "model.glb")
             model.pop("file", None)
+            if not mock and self.settings.video_only:
+                self.store.await_viewer(scan_id, model)
+                event(folder, "awaiting_viewer", pipelineMode=mode, bytes=model["bytes"], sha256=model["sha256"])
+                return
             self.store.finish(scan_id, model=model)
             event(folder, "completed", pipelineMode=mode, mock=mock, bytes=model["bytes"],
                   seconds=round(time.monotonic() - started, 3))
