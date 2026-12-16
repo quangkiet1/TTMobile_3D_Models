@@ -1,0 +1,136 @@
+{
+  "milestone": 3,
+  "date": "2026-12-17",
+  "branch": "feature/scan-pipeline",
+  "scope": "video preprocessing only",
+  "status": "PASS",
+  "reconstructionStatus": "not_run",
+  "sourceSha256": "33899cbb6d20bd81dd47c6a2a1d659c25cc3c783a2982c381ddb9e7bbbaf02c2",
+  "sourceBytes": 76186784,
+  "sourcePreserved": true,
+  "runs": [
+    {
+      "run": "baseline_video",
+      "status": "failed",
+      "error": {
+        "code": "VIDEO_POOR_COVERAGE",
+        "message": "Chỉ một đoạn ngắn của video dùng được; chưa đủ phủ góc nhìn."
+      },
+      "candidateCount": 53,
+      "selectedCount": 0,
+      "provisionalSelectedCount": null,
+      "selectedSpanSeconds": null,
+      "frameDimensions": null,
+      "seconds": 12.859,
+      "peakTreeRssMiB": null,
+      "rejectionReasons": null
+    },
+    {
+      "run": "final_default",
+      "status": "failed",
+      "error": {
+        "code": "VIDEO_INSUFFICIENT_VIEWS",
+        "message": "Chỉ chọn được 17 khung khác góc có tương ứng; cần ít nhất 30. Giữ vật đứng yên, đi chậm quanh vật, tránh bề mặt trơn/bóng và giữ chồng lấp giữa các góc."
+      },
+      "candidateCount": 71,
+      "selectedCount": 0,
+      "provisionalSelectedCount": 17,
+      "selectedSpanSeconds": 7.5,
+      "frameDimensions": [
+        720,
+        1280
+      ],
+      "seconds": 14.36,
+      "peakTreeRssMiB": 127.84,
+      "rejectionReasons": {
+        "not_in_selected_path": 42,
+        "blurred": 2,
+        "insufficient_correspondence": 10
+      }
+    },
+    {
+      "run": "sample_fps_6",
+      "status": "failed",
+      "error": {
+        "code": "VIDEO_INSUFFICIENT_VIEWS",
+        "message": "Chỉ chọn được 26 khung khác góc có tương ứng; cần ít nhất 30. Giữ vật đứng yên, đi chậm quanh vật, tránh bề mặt trơn/bóng và giữ chồng lấp giữa các góc."
+      },
+      "candidateCount": 106,
+      "selectedCount": 0,
+      "provisionalSelectedCount": 26,
+      "selectedSpanSeconds": 13.333333,
+      "frameDimensions": [
+        720,
+        1280
+      ],
+      "seconds": 18.828,
+      "peakTreeRssMiB": 128.31,
+      "rejectionReasons": {
+        "not_in_selected_path": 67,
+        "blurred": 2,
+        "insufficient_correspondence": 11
+      }
+    },
+    {
+      "run": "sample_fps_6_target_50",
+      "status": "completed",
+      "error": null,
+      "candidateCount": 106,
+      "selectedCount": 34,
+      "provisionalSelectedCount": 34,
+      "selectedSpanSeconds": 13.833333,
+      "frameDimensions": [
+        720,
+        1280
+      ],
+      "seconds": 20.141,
+      "peakTreeRssMiB": 127.7,
+      "rejectionReasons": {
+        "not_in_selected_path": 61,
+        "blurred": 2,
+        "insufficient_correspondence": 9
+      }
+    }
+  ],
+  "acceptedRun": "sample_fps_6_target_50",
+  "acceptedConfiguration": {
+    "max_video_frames": 50,
+    "min_video_frames": 30,
+    "max_side": 1280,
+    "threads": 2,
+    "video_sample_fps": 6,
+    "min_video_seconds": 6.0,
+    "max_video_seconds": 60,
+    "video_timeout": 180.0,
+    "video_memory_mib": 1024
+  },
+  "validation": {
+    "selectedFiles": 34,
+    "uniqueHashes": 34,
+    "dimensions": [
+      720,
+      1280
+    ],
+    "allAdjacentMatchesPass": true,
+    "glbProduced": false
+  },
+  "tests": {
+    "passed": 104,
+    "failed": 0,
+    "byModule": {
+      "backend.tests.test_backend": 31,
+      "backend.tests.test_filesystem": 6,
+      "backend.tests.test_meshy": 23,
+      "backend.tests.test_video": 23,
+      "backend.tests.test_video_mock": 21
+    },
+    "evidence": "local_data/test_runs/scan_pipeline_m3/pytest_all.xml"
+  },
+  "limitations": [
+    "ROI includes background; not foreground segmentation",
+    "2D matching is not camera registration or valid geometry",
+    "full orbit not verified",
+    "Android app remains milestone 2 MOCK; no device retest this milestone"
+  ],
+  "evidenceRoot": "local_data\\test_runs\\scan_pipeline_m3"
+}

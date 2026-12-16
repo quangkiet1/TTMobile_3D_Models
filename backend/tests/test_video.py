@@ -62,7 +62,7 @@ def test_actual_codec_selects_more_than_nine_frames_with_provenance(tmp_path, cl
         path = folder / "images" / selected["file"]
         assert hashlib.sha256(path.read_bytes()).hexdigest() == selected["sha256"]
         assert selected["sampleTimeSeconds"] >= 0
-    assert any(p["reason"] == "lower_quality_in_time_bin" for p in report["candidates"])
+    assert any(not p["selected"] for p in report["candidates"])
     assert (folder / "source.video").read_bytes() == clips["moving"].read_bytes()
     assert not list(folder.glob("*.glb"))
 
@@ -149,3 +149,193 @@ def test_video_timeout_is_terminal_and_keeps_original(tmp_path, clips):
         result = client.get(f"/scans/{scan_id}").json()
         assert result["status"] == "failed" and result["error"]["code"] == "PIPELINE_TIMEOUT"
         assert (settings.scan_dir(scan_id) / "source.video").read_bytes() == clips["moving"].read_bytes()
+
+
+def test_default_frame_budget_report_command_no_upscale_and_no_reconstruction(tmp_path, clips):
+    folder = prepare(tmp_path / "scan", clips["moving"])
+    report = extract(folder, max_side=1600)
+    assert 30 <= report["selectedCount"] <= 40
+    assert report["frameDimensions"] == [640, 480]  # never upscale a small source
+    assert report["outputKind"] == "selected_frames" and report["stage"] == "frames_ready"
+    assert report["reconstructionStatus"] == "not_run"
+    assert report["cameraRegistrationVerified"] is report["fullOrbitVerified"] is False
+    assert report["peakTreeRssMiB"] <= 1024
+    saved = json.loads((folder / "ffmpeg_command.json").read_text())
+    assert saved["argv"] == report["ffmpegCommand"] and saved["shell"] is False
+    command = saved["argv"]
+    assert "-protocol_whitelist" in command and "file,pipe" in command
+    assert command[command.index("-threads") + 1] == "2"
+    assert command[command.index("-frames:v") + 1] == "241"
+    assert report["ffmpegExitCode"] == 0 and (folder / "ffmpeg.log").is_file()
+    times = [p["sampleTimeSeconds"] for p in report["selected"]]
+    assert times == sorted(set(times))
+    assert times[-1] - times[0] >= report["metadata"]["durationSeconds"] * .6
+    assert len({p["timeBin"] for p in report["candidates"] if p["selected"]}) == report["selectedCount"]
+    assert not (folder / "images_tmp").exists() and not list(folder.rglob("*.glb"))
+    before = {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()}
+    with pytest.raises(VideoError) as error:
+        extract(folder)
+    assert error.value.code == "VIDEO_OUTPUT_EXISTS"
+    assert before == {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()}
+
+
+@pytest.mark.parametrize("kwargs", [{"maximum": 81}, {"max_side": 1602}, {"maximum": 20, "minimum": 30}])
+def test_selector_rejects_hard_caps_before_decoding(tmp_path, clips, kwargs):
+    folder = prepare(tmp_path / "scan", clips["moving"])
+    with pytest.raises((VideoError, ValueError)):
+        extract(folder, **kwargs)
+    assert not (folder / "video_candidates").exists()
+    assert not (folder / "images").exists()
+
+
+@pytest.mark.parametrize("kind,code", [("short", "VIDEO_TOO_SHORT"), ("blurred", "VIDEO_QUALITY"), ("invalid", "INVALID_VIDEO")])
+def test_bad_clip_has_terminal_report_and_keeps_original(tmp_path, kind, code):
+    path = tmp_path / "clip.mp4"
+    if kind == "invalid":
+        path.write_bytes(b"not a video")
+    else:
+        writer = imageio_ffmpeg.write_frames(str(path), (640, 480), fps=6, codec="libx264",
+            ffmpeg_log_level="error", output_params=["-threads", "2"])
+        writer.send(None)
+        try:
+            for _ in range(12 if kind == "short" else 42):
+                writer.send(np.full((480, 640, 3), 100, np.uint8))
+        finally:
+            writer.close()
+    folder = prepare(tmp_path / "scan", path)
+    manifest_before = (folder / "inputs.json").read_bytes()
+    with pytest.raises(VideoError) as error:
+        extract(folder)
+    assert error.value.code == code
+    report = json.loads((folder / "video_report.json").read_text(encoding="utf-8"))
+    assert report["status"] == "failed" and report["error"]["code"] == code
+    assert report["selectedCount"] == 0 and report["reconstructionStatus"] == "not_run"
+    assert not (folder / "images").exists()
+    assert (folder / "source.video").read_bytes() == path.read_bytes()
+    assert (folder / "inputs.json").read_bytes() == manifest_before
+    if kind == "blurred":
+        assert report["rejectionReasons"]["blurred"] > 0
+
+
+def test_timeout_kills_decoder_and_retains_safe_report(tmp_path, clips, monkeypatch):
+    import backend.video as video
+    import subprocess
+    import psutil
+    folder = prepare(tmp_path / "scan", clips["moving"])
+    monkeypatch.setattr(video, "inspect_video", lambda *_: {"durationSeconds": 10})
+    popen = subprocess.Popen
+    spawned = []
+    def slow_decoder(*_, **kwargs):
+        process = popen([sys.executable, "-c", "import time; time.sleep(30)"], **kwargs)
+        spawned.append(process)
+        return process
+    monkeypatch.setattr(video.subprocess, "Popen", slow_decoder)
+    with pytest.raises(VideoError) as error:
+        extract(folder, settings=Settings(video_timeout=.5))
+    assert error.value.code == "VIDEO_TIMEOUT"
+    assert spawned and all(not psutil.pid_exists(p.pid) for p in spawned)
+    report = json.loads((folder / "video_report.json").read_text(encoding="utf-8"))
+    assert report["error"]["code"] == "VIDEO_TIMEOUT"
+    assert not (folder / "images").exists()
+
+
+def test_memory_guard_stops_before_native_work(tmp_path, clips, monkeypatch):
+    import backend.video as video
+    from types import SimpleNamespace
+    class LargeProcess:
+        def children(self, **_):
+            return []
+        def memory_info(self):
+            return SimpleNamespace(rss=129 * 1024**2)
+    monkeypatch.setattr(video.psutil, "Process", LargeProcess)
+    folder = prepare(tmp_path / "scan", clips["moving"])
+    with pytest.raises(VideoError) as error:
+        extract(folder, settings=Settings(video_memory_mib=128))
+    assert error.value.code == "VIDEO_MEMORY_LIMIT"
+    report = json.loads((folder / "video_report.json").read_text(encoding="utf-8"))
+    assert report["peakTreeRssMiB"] == 129
+    assert not (folder / "video_candidates").exists()
+
+
+def test_temporal_graph_bypasses_greedy_dead_end_and_reports_overlap(monkeypatch):
+    import backend.video as video
+    # b is sharper than c in the same bin but cannot connect to any later view.
+    frames = [{"file": name, "sampleTimeSeconds": t, "sharpness": sharp, "keypoints": 100,
+               "meanBrightness": 100, "clippedFraction": 0} for name, t, sharp in
+              [("a", 0, 20), ("b", .5, 100), ("c", .7, 20), ("d", 1., 20), ("e", 1.5, 20)]]
+    def matches(a, b):
+        ok = (a["file"], b["file"]) in {("a", "b"), ("a", "c"), ("c", "d"), ("d", "e")}
+        return {"inliers": 20 if ok else 0, "motionPixels": 10, "spread": .2}
+    monkeypatch.setattr(video, "correspondence", matches)
+    selected, _ = video.choose(frames, 2, maximum=4, minimum=4)
+    assert [p["file"] for p in selected] == ["a", "c", "d", "e"]
+    assert any(not edge["accepted"] for p in frames for edge in p.get("incomingMatches", []))
+
+
+def test_repeat_of_an_older_view_is_removed_before_counting(monkeypatch):
+    import backend.video as video
+    frames = [{"file": str(i), "sampleTimeSeconds": i * .5, "sharpness": 20,
+               "keypoints": 100, "meanBrightness": 100, "clippedFraction": 0,
+               "_thumbnail": np.full((64, 64), value, np.uint8)} for i, value in enumerate([20, 100, 20, 100])]
+    monkeypatch.setattr(video, "correspondence", lambda *_: {"inliers": 20, "motionPixels": 10, "spread": .2})
+    with pytest.raises(VideoError) as error:
+        video.choose(frames, 2, maximum=4, minimum=4)
+    assert error.value.code == "VIDEO_INSUFFICIENT_VIEWS"
+    assert frames[2]["reason"] == frames[3]["reason"] == "near_duplicate_frame"
+    assert frames[2]["duplicateOf"] == "0" and frames[3]["duplicateOf"] == "1"
+
+
+def test_frame_configuration_is_snapshotted_per_job(tmp_path):
+    from uuid import uuid4
+    settings = Settings(data_dir=tmp_path, max_video_frames=50, min_video_frames=35, video_sample_fps=5)
+    store = Store(settings)
+    scan_id = str(uuid4())
+    store.enqueue(scan_id, "fixture", 0, source="video")
+    config = json.loads(store.get(scan_id)["configuration"])
+    assert config["video"]["max_video_frames"] == 50
+    assert config["video"]["min_video_frames"] == 35
+    assert config["video"]["video_sample_fps"] == 5
+
+
+def test_missing_overlap_never_produces_final_images(monkeypatch):
+    import backend.video as video
+    frames = [{"file": str(i), "sampleTimeSeconds": i, "sharpness": 20,
+               "keypoints": 100, "meanBrightness": 100, "clippedFraction": 0} for i in range(5)]
+    monkeypatch.setattr(video, "correspondence", lambda *_: {"inliers": 4, "motionPixels": 10, "spread": .2})
+    with pytest.raises(VideoError) as error:
+        video.choose(frames, 5, maximum=5, minimum=4)
+    assert error.value.code == "VIDEO_INSUFFICIENT_VIEWS"
+    assert sum(p["selected"] for p in frames) == 1
+    assert frames[-1]["reason"] == "insufficient_correspondence"
+
+
+def test_decoder_error_exit_is_terminal(tmp_path, clips, monkeypatch):
+    import backend.video as video
+    import subprocess
+    folder = prepare(tmp_path / "scan", clips["moving"])
+    monkeypatch.setattr(video, "inspect_video", lambda *_: {"durationSeconds": 10})
+    popen = subprocess.Popen
+    monkeypatch.setattr(video.subprocess, "Popen", lambda *_, **kw: popen(
+        [sys.executable, "-c", "raise SystemExit(7)"], **kw))
+    with pytest.raises(VideoError) as error:
+        extract(folder)
+    assert error.value.code == "INVALID_VIDEO"
+    report = json.loads((folder / "video_report.json").read_text(encoding="utf-8"))
+    assert report["status"] == "failed" and report["ffmpegExitCode"] == 7
+    assert not (folder / "images").exists()
+
+
+def test_env_video_limits_are_loaded_in_one_place(monkeypatch):
+    values = {"SCAN_MAX_VIDEO_FRAMES": "80", "SCAN_MIN_VIDEO_FRAMES": "35", "SCAN_VIDEO_SAMPLE_FPS": "6",
+              "SCAN_MIN_VIDEO_SECONDS": "7", "SCAN_VIDEO_TIMEOUT_SECONDS": "90", "SCAN_VIDEO_MEMORY_MIB": "768",
+              "SCAN_MAX_SIDE": "1600", "SCAN_THREADS": "2"}
+    for key, value in values.items():
+        monkeypatch.setenv(key, value)
+    settings = Settings.from_env()
+    assert settings.max_video_frames == 80 and settings.min_video_frames == 35
+    assert settings.video_sample_fps == 6 and settings.min_video_seconds == 7
+    assert settings.video_timeout == 90 and settings.video_memory_mib == 768
+    assert settings.max_side == 1600 and settings.threads == 2
+    monkeypatch.setenv("SCAN_MAX_VIDEO_FRAMES", "81")
+    with pytest.raises(ValueError):
+        Settings.from_env()

@@ -26,6 +26,7 @@ class VideoQuality:
     min_motion_pixels: float = 2.5
     max_gap_seconds: float = 3.0
     min_timeline_fraction: float = 0.6
+    duplicate_thumbnail_difference: float = 1.5
 
 
 @dataclass(frozen=True)

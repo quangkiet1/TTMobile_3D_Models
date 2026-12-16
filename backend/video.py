@@ -45,7 +45,8 @@ def describe(frame, sift, quality=VideoQuality()):
     return {"sharpness": round(sharpness, 3), "meanBrightness": round(float(roi.mean()), 3),
             "clippedFraction": round(float(((roi < 8) | (roi > 247)).mean()), 3),
             "keypoints": len(points), "_points": np.float32([p.pt for p in points]),
-            "_descriptors": descriptors, "_area": roi.size}
+            "_descriptors": descriptors, "_area": roi.size,
+            "_thumbnail": cv2.resize(roi, (64, 64), interpolation=cv2.INTER_AREA)}
 
 
 def correspondence(first, second):
@@ -80,7 +81,7 @@ def choose(candidates, duration, maximum=40, minimum=30, *, check=lambda: None, 
         [p["sharpness"] for p in candidates], quality.sharpness_percentile)) * quality.sharpness_fraction)
     good = []
     for p in candidates:
-        p.update(selected=False, reason="lower_quality_in_time_bin")
+        p.update(selected=False, reason="not_in_selected_path")
         reasons = []
         if p["sharpness"] < threshold:
             reasons.append("blurred")
@@ -95,7 +96,13 @@ def choose(candidates, duration, maximum=40, minimum=30, *, check=lambda: None, 
         if reasons:
             p["reason"] = reasons[0]
         else:
-            good.append(p)
+            duplicate = next((earlier for earlier in good if "_thumbnail" in p and "_thumbnail" in earlier
+                              and cv2.norm(p["_thumbnail"], earlier["_thumbnail"], cv2.NORM_L1) / p["_thumbnail"].size
+                              <= quality.duplicate_thumbnail_difference), None)
+            if duplicate is not None:
+                p.update(reason="near_duplicate_frame", duplicateOf=duplicate["file"])
+            else:
+                good.append(p)
     # state[i][length] = (first time, sum sharpness, path indices, edge metrics).
     # Earliest start dominates coverage for a fixed endpoint and length.
     states = []
@@ -104,6 +111,7 @@ def choose(candidates, duration, maximum=40, minimum=30, *, check=lambda: None, 
         states.append({1: (current["sampleTimeSeconds"], current["sharpness"], [i], [])})
         best_match = None
         connected = False
+        current["incomingMatches"] = []
         for j in range(i - 1, -1, -1):
             previous = good[j]
             if current["sampleTimeSeconds"] - previous["sampleTimeSeconds"] > quality.max_gap_seconds:
@@ -112,9 +120,12 @@ def choose(candidates, duration, maximum=40, minimum=30, *, check=lambda: None, 
                 continue
             check()
             match = correspondence(previous, current)
+            accepted = (match["inliers"] >= quality.min_inliers and match["spread"] >= quality.min_spread
+                        and match["motionPixels"] >= quality.min_motion_pixels)
+            current["incomingMatches"].append({"from": previous["file"], **match, "accepted": accepted})
             if best_match is None or (match["inliers"], match["spread"]) > (best_match["inliers"], best_match["spread"]):
                 best_match = match
-            if match["inliers"] < quality.min_inliers or match["spread"] < quality.min_spread or match["motionPixels"] < quality.min_motion_pixels:
+            if not accepted:
                 continue
             connected = True
             for length, (start, score, path, edges) in states[j].items():
@@ -157,10 +168,17 @@ class Budget:
         self.settings = settings
         self.started = time.monotonic()
         self.peak = 0
+        self.last_memory_sample = float("-inf")
 
     def check(self):
-        if time.monotonic() - self.started > self.settings.video_timeout:
+        now = time.monotonic()
+        if now - self.started > self.settings.video_timeout:
             raise VideoError("VIDEO_TIMEOUT", "Tiền xử lý video quá thời gian; thử clip ngắn hơn hoặc đóng bớt ứng dụng trên PC.")
+        # Enumerating a Windows process tree on every graph edge is expensive.
+        # Deadline checks stay immediate; sampled RSS is checked at most 5 Hz.
+        if now - self.last_memory_sample < .2:
+            return
+        self.last_memory_sample = now
         parent = psutil.Process()
         total = 0
         for process in [parent, *parent.children(recursive=True)]:
@@ -265,6 +283,8 @@ def extract(folder, *, settings=None, max_seconds=None, maximum=None, minimum=No
         candidate_dir.mkdir()
         decode_candidates(folder, source, settings, report, budget)
         paths = sorted(candidate_dir.glob("*.jpg"))
+        if not paths:
+            raise VideoError("VIDEO_NO_FRAMES", "FFmpeg không xuất được khung hình nào.")
         if len(paths) > settings.max_video_seconds * settings.video_sample_fps:
             raise VideoError("VIDEO_LIMITS", "Số khung giải mã vượt giới hạn thời lượng.")
         sift = cv2.SIFT_create(nfeatures=quality.sift_features)
@@ -286,6 +306,8 @@ def extract(folder, *, settings=None, max_seconds=None, maximum=None, minimum=No
         report["frameDimensions"] = list(next(iter(dimensions)))
         report["stage"] = "selecting_frames"
         report["candidateCount"] = len(candidates)
+        report["relativeSharpnessThreshold"] = max(quality.sharpness_floor, float(np.percentile(
+            [p["sharpness"] for p in candidates], quality.sharpness_percentile)) * quality.sharpness_fraction)
         save(report_path, report)
         selected, threshold = choose(candidates, duration, maximum=settings.max_video_frames,
                                      minimum=settings.min_video_frames, check=budget.check, quality=quality)
