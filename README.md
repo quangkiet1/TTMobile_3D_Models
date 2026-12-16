@@ -1,6 +1,6 @@
 ﻿# Thư viện mô hình 3D Android · CMP177
 
-Ứng dụng Flutter để trưng bày, nhập và xem GLB ngoại tuyến. Chuẩn bị GLB bằng công cụ bên ngoài (chẳng hạn Blender hoặc Tripo3D), chép tệp về điện thoại rồi nhập vào thư viện. Ứng dụng không dựng mô hình từ ảnh/video và không cần backend.
+Ứng dụng Flutter để trưng bày, nhập và xem GLB ngoại tuyến. Thư viện không cần backend: chuẩn bị GLB bằng công cụ bên ngoài rồi nhập vào app. Luồng **Video → PC LAN** hiện đạt Mốc 2 với server **MOCK** để kiểm thử upload/job/download; chưa dựng 3D từ video thật. [Hướng dẫn Mốc 2](docs/scan-pipeline-m2.md).
 
 ## Chạy và build
 
@@ -63,8 +63,8 @@ Mô hình mẫu Box do Cesium tạo, © 2017 Cesium, CC BY 4.0. [Nguồn và gi�
 
 ## Mã nguồn trước khi đổi kiến trúc
 
-Luồng scan từ **một video qua PC LAN** đang được bổ sung trên nhánh `feature/scan-pipeline`. [Mốc 0 — khảo sát](docs/scan-pipeline-m0.md) và [Mốc 1 — server MOCK, cách chạy và kiểm thử](docs/scan-pipeline-m1.md). Mốc 1 chỉ trả GLB mẫu có nhãn MOCK để thử truyền nhận; chưa dựng 3D từ video và chưa thêm luồng video vào app. Thư viện GLB hiện có vẫn dùng ngoại tuyến như trên.
+Luồng scan từ **một video qua PC LAN** được phát triển trên nhánh `feature/scan-pipeline`: [Mốc 0 — khảo sát](docs/scan-pipeline-m0.md), [Mốc 1 — backend MOCK](docs/scan-pipeline-m1.md), [Mốc 2 — app kết nối, video/job/GLB và kết quả máy thật](docs/scan-pipeline-m2.md). GLB mẫu luôn có nhãn MOCK. Thư viện GLB hiện có vẫn dùng ngoại tuyến.
 
-Checkpoint Git `51258d5` lưu trạng thái scan/Unity/backend trước khi chuyển. `lib/legacy_scan_app.dart` giữ điểm vào Flutter cũ. Mã lịch sử trong `backend`, `unity`, `tools/photogrammetry`, `lib/screens` và các service scan được giữ để tham khảo. Các dependency của mã cũ còn trong pubspec để kiểm thử hồi quy các phần đó. Luồng khởi động hiện tại chỉ truy cập `lib/library`. Unity chỉ được include trong Gradle khi chủ động truyền `-PenableLegacyUnity`; khôi phục scanner đầy đủ cần khôi phục cả Java MainActivity từ checkpoint.
+Checkpoint Git `51258d5` lưu trạng thái scan/Unity/backend trước khi chuyển. `lib/legacy_scan_app.dart` giữ điểm vào Flutter cũ. Các dependency và phần mã lịch sử được giữ để kiểm thử hồi quy. Luồng khởi động hiện tại mở thư viện, từ đó có lối vào video MOCK mới; backend/worker được tái sử dụng cho luồng LAN. Unity chỉ được include trong Gradle khi chủ động truyền `-PenableLegacyUnity`; không tham gia viewer thư viện hiện tại.
 
 [Báo cáo từng giai đoạn và kiểm thử mới ngày 17/12/2026](docs/offline-library-stages.md). [Kết quả có cấu trúc](docs/verification/offline-library-20261217.json). Các báo cáo scan trước đây thuộc kiến trúc cũ.

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'library_store.dart';
 import 'viewer_screen.dart';
+import '../screens/video_scan_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key, this.store});
@@ -158,6 +159,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
       title: const Text('Thư viện 3D'),
       actions: [
         IconButton(
+          tooltip: 'Scan từ video (MOCK)',
+          onPressed: _busy
+              ? null
+              : () async {
+                  await Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => VideoScanScreen(library: store),
+                    ),
+                  );
+                  await _load();
+                },
+          icon: const Icon(Icons.video_camera_back_outlined),
+        ),
+        IconButton(
           tooltip: 'Tải lại thư viện',
           onPressed: _busy ? null : _load,
           icon: const Icon(Icons.refresh),
@@ -200,7 +216,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 subtitle: Text(
-                  '${model.sample ? 'Mẫu · Cesium · CC BY 4.0' : 'Đã nhập · ${model.createdAt.toLocal().day}/${model.createdAt.toLocal().month}/${model.createdAt.toLocal().year}'} · ${modelSizeLabel(model.bytes)}',
+                  '${model.mock
+                      ? 'MOCK · Cesium · CC BY 4.0 · Không phải scan'
+                      : model.sample
+                      ? 'Mẫu · Cesium · CC BY 4.0'
+                      : 'Đã nhập · ${model.createdAt.toLocal().day}/${model.createdAt.toLocal().month}/${model.createdAt.toLocal().year}'} · ${modelSizeLabel(model.bytes)}',
                 ),
                 onTap: _busy ? null : () => _open(model),
                 trailing: model.sample

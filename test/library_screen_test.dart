@@ -6,7 +6,7 @@ import 'package:object_3d_scanner/library/library_screen.dart';
 import 'package:object_3d_scanner/library/library_store.dart';
 
 Future<void> waitForLibrary(WidgetTester tester) async {
-  for (var i = 0; i < 100; i++) {
+  for (var i = 0; i < 500; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );

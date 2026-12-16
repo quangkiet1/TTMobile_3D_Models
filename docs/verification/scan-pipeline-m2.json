@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-17",
+  "stage": 2,
+  "scope": "MOCK transport, not real reconstruction",
+  "apk": {
+    "path": "build\\app\\outputs\\flutter-apk\\app-debug.apk",
+    "bytes": 133475865,
+    "sha256": "6205e53fad6011b5ce57d33e965cccd690114bede750f703155248c4e719a080",
+    "installed_hash_matches": true
+  },
+  "device": {
+    "model": "TECNO CM5",
+    "serial": "138412552J008284",
+    "phone_ip": "192.168.2.8",
+    "pc_ip": "192.168.2.21",
+    "port": 8012,
+    "adb_reverse_used": false
+  },
+  "preserved_user_files": 52,
+  "mock_library_entries": 2,
+  "duplicate_job_imports": false,
+  "restored_settings": {
+    "wifi_on": "1",
+    "airplane_mode_on": "0",
+    "mobile_data": "1",
+    "stay_on_while_plugged_in": "0"
+  },
+  "current_process_fatal_crash": false,
+  "flutter_analyze": "PASS: No issues found",
+  "flutter_tests": {
+    "passed": 79,
+    "failed": 0,
+    "new_video_cases": 7
+  },
+  "native_checks": {
+    "lan_upload_and_health": "PASS",
+    "queued_cold_restart": "PASS",
+    "wifi_recovery_same_job": "PASS",
+    "server_restart_same_job": "PASS",
+    "download_save_viewer": "PASS",
+    "new_video_clears_old_result": "PASS",
+    "offline_mock_and_old_wolf": "PASS",
+    "camera_launch_cancel": "PASS",
+    "record_new_camera_clip": "NOT_VERIFIED"
+  },
+  "real_reconstruction_verified": false,
+  "legacy_unity_native_library_included": false
+}

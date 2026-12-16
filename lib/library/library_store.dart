@@ -24,11 +24,15 @@ class LibraryModel {
     required this.createdAt,
     required this.path,
     this.sample = false,
+    this.mock = false,
+    this.sourceJobId,
   });
   final String id, name, sha256, path;
   final int bytes;
   final DateTime createdAt;
   final bool sample;
+  final bool mock;
+  final String? sourceJobId;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -36,6 +40,8 @@ class LibraryModel {
     'bytes': bytes,
     'sha256': sha256,
     'createdAt': createdAt.toIso8601String(),
+    'mock': mock,
+    'sourceJobId': sourceJobId,
   };
 }
 
@@ -163,11 +169,15 @@ class LibraryStore {
           entries.add(
             LibraryModel(
               id: id,
-              name: name,
+              name: json['mock'] == true && !name.startsWith('MOCK · ')
+                  ? 'MOCK · $name'
+                  : name,
               bytes: json['bytes'] as int,
               sha256: json['sha256'] as String,
               createdAt: DateTime.parse(json['createdAt'] as String),
               path: '${entity.path}/model.glb',
+              mock: json['mock'] == true,
+              sourceJobId: json['sourceJobId'] as String?,
             ),
           );
           break;
@@ -193,7 +203,12 @@ class LibraryStore {
     await temp.rename(target.path);
   }
 
-  Future<LibraryModel> importFile(String path, String name) async {
+  Future<LibraryModel> importFile(
+    String path,
+    String name, {
+    bool mock = false,
+    String? sourceJobId,
+  }) async {
     if (!name.toLowerCase().endsWith('.glb')) {
       throw const FormatException('Chỉ nhập tệp .glb.');
     }
@@ -224,10 +239,11 @@ class LibraryStore {
         await writer.close();
       }
       final metadata = await inspectGlb(target.path);
-      final label = name
+      var label = name
           .replaceAll(RegExp(r'[\x00-\x1f]'), '')
           .replaceAll(RegExp(r'\.glb$', caseSensitive: false), '')
           .trim();
+      if (mock && !label.startsWith('MOCK · ')) label = 'MOCK · $label';
       final model = LibraryModel(
         id: id,
         name: label.isEmpty
@@ -237,6 +253,8 @@ class LibraryStore {
         sha256: metadata['sha256'] as String,
         createdAt: DateTime.now().toUtc(),
         path: target.path,
+        mock: mock,
+        sourceJobId: sourceJobId,
       );
       await _save(model);
       return model;
@@ -280,14 +298,19 @@ class LibraryStore {
     if (name.trim().isEmpty || name.trim().length > 80) {
       throw const FormatException('Tên cần từ 1–80 ký tự.');
     }
+    final label = model.mock && !name.trim().startsWith('MOCK · ')
+        ? 'MOCK · ${name.trim()}'
+        : name.trim();
     await _save(
       LibraryModel(
         id: model.id,
-        name: name.trim(),
+        name: label.substring(0, min(label.length, 80)),
         bytes: model.bytes,
         sha256: model.sha256,
         createdAt: model.createdAt,
         path: model.path,
+        mock: model.mock,
+        sourceJobId: model.sourceJobId,
       ),
     );
   }

@@ -57,7 +57,8 @@ class ModelResult {
   ModelResult.fromJson(Map<String, dynamic> json)
     : bytes = json['bytes'] as int,
       sha256 = json['sha256'] as String,
-      triangles = json['triangles'] as int {
+      triangles = json['triangles'] as int,
+      isMock = json['mock'] as bool? ?? false {
     if (bytes < 20 ||
         bytes > 250 * 1024 * 1024 ||
         triangles < 1 ||
@@ -68,10 +69,12 @@ class ModelResult {
   final int bytes;
   final String sha256;
   final int triangles;
+  final bool isMock;
   Map<String, Object> toJson() => {
     'bytes': bytes,
     'sha256': sha256,
     'triangles': triangles,
+    'mock': isMock,
   };
 }
 
@@ -81,6 +84,7 @@ class ServerScan {
       status = ScanStatus.values.byName(json['status'] as String),
       imageCount = json['imageCount'] as int,
       source = json['source'] as String? ?? 'photos',
+      isMock = json['mock'] as bool? ?? false,
       createdAt = json['createdAt'] == null
           ? null
           : DateTime.parse(json['createdAt'] as String).toUtc(),
@@ -105,7 +109,9 @@ class ServerScan {
         (progress != null && (progress! < 0 || progress! > 100)) ||
         (source == 'video' &&
             status == ScanStatus.completed &&
+            !isMock &&
             imageCount < 12) ||
+        (model != null && model!.isMock != isMock) ||
         (status == ScanStatus.completed && model == null)) {
       throw const FormatException('Phản hồi phiên dựng 3D không hợp lệ.');
     }
@@ -114,6 +120,7 @@ class ServerScan {
   final ScanStatus status;
   final int imageCount;
   final String source;
+  final bool isMock;
   final DateTime? createdAt;
   final DateTime? finishedAt;
   final String? stage;
@@ -128,6 +135,8 @@ class ServerScan {
     'status': status.name,
     'imageCount': imageCount,
     'source': source,
+    'mock': isMock,
+    'pipelineMode': isMock ? 'mock' : 'real',
     'createdAt': createdAt?.toIso8601String(),
     'finishedAt': finishedAt?.toIso8601String(),
     'stage': stage,

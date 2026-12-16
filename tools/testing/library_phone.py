@@ -32,6 +32,7 @@ def main():
             raise ValueError("Invalid swipe coordinates")
         adb("shell", "input", "swipe", *coords)
         return
+    adb("shell", "rm", "-f", "/sdcard/library_probe.xml")
     adb("shell", "uiautomator", "dump", "--compressed", "/sdcard/library_probe.xml")
     raw = adb("exec-out", "cat", "/sdcard/library_probe.xml")
     tree = ET.fromstring(raw)
@@ -40,7 +41,7 @@ def main():
     if not any(node.get("package") in allowed for node in nodes):
         raise RuntimeError("Unexpected foreground application")
     if args.action == "tap":
-        matches = [n for n in nodes if args.value in (n.get("text"), n.get("content-desc"),
+        matches = [n for n in nodes if args.value in (n.get("text"), n.get("hint"), n.get("content-desc"),
                    n.get("content-desc", "").split("\n")[0])]
         if len(matches) != 1:
             raise ValueError(f"Expected unique label, got {len(matches)}")

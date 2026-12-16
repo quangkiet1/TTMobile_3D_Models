@@ -3,19 +3,22 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart';
 
 import '../../models/photo_batch.dart';
 import '../../models/scan_job.dart';
 import '../../models/video_input.dart';
 
 class ScanTransferStore {
-  ScanTransferStore({this.documents});
+  ScanTransferStore({this.documents, this.directoryName = 'scan_transfer'});
   Directory? documents;
+  final String directoryName;
 
   Future<Directory> directory() async {
     final base = documents ??= await getApplicationDocumentsDirectory();
-    final directory = Directory('${base.path}/scan_transfer');
+    if (!RegExp(r'^[a-z0-9_]+$').hasMatch(directoryName)) {
+      throw const FormatException('Thư mục dữ liệu không hợp lệ.');
+    }
+    final directory = Directory('${base.path}/$directoryName');
     await directory.create(recursive: true);
     return directory;
   }
@@ -55,15 +58,15 @@ class ScanTransferStore {
   }
 
   Future<String> loadAddress() async =>
-      (await _read('settings.json'))?['baseUrl'] as String? ??
-      const String.fromEnvironment(
-        'BACKEND_URL',
-        defaultValue: kDebugMode ? 'http://127.0.0.1:8001' : '',
-      );
+      (await _read('settings.json'))?['baseUrl'] as String? ?? '';
   Future<void> saveAddress(String address) =>
       _write('settings.json', {'baseUrl': backendAddress(address)});
 
-  Future<VideoInput> importVideo(String path) async {
+  Future<VideoInput> importVideo(
+    String path, {
+    String? displayName,
+    int? durationMilliseconds,
+  }) async {
     final input = File(path);
     if (!await input.exists() ||
         await input.length() < 1 ||
@@ -95,6 +98,8 @@ class ScanTransferStore {
         path: target.path,
         bytes: bytes,
         sha256: digest.toString(),
+        displayName: displayName,
+        durationMilliseconds: durationMilliseconds,
       );
     } catch (_) {
       if (await target.exists()) await target.delete();
@@ -102,8 +107,16 @@ class ScanTransferStore {
     }
   }
 
-  Future<VideoInput> saveVideoDraft(String path) async {
-    final video = await importVideo(path);
+  Future<VideoInput> saveVideoDraft(
+    String path, {
+    String? displayName,
+    int? durationMilliseconds,
+  }) async {
+    final video = await importVideo(
+      path,
+      displayName: displayName,
+      durationMilliseconds: durationMilliseconds,
+    );
     await _write('video_draft.json', {'video': video.toJson()});
     return video;
   }

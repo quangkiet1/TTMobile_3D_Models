@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
+    <!-- PC IP is configured at runtime; the video API client accepts private IPv4 only.
+         The existing viewer still navigates only to its own loopback origin. -->
+    <base-config cleartextTrafficPermitted="true" />
     <domain-config cleartextTrafficPermitted="true">
         <domain>127.0.0.1</domain>
         <domain>localhost</domain>

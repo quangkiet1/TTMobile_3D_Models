@@ -31,6 +31,8 @@ class ScanTransferController extends ChangeNotifier {
     BackendConnectionMonitor? connectionMonitor,
     this.pollInterval = const Duration(seconds: 3),
     this.watchTimeout = const Duration(hours: 3),
+    this.autoDownloadVideo = false,
+    this.allowLanHttp = false,
   }) : store = store ?? ScanTransferStore(),
        _apiFactory = apiFactory ?? ScanApi.new,
        connection = connectionMonitor ?? BackendConnectionMonitor() {
@@ -50,6 +52,8 @@ class ScanTransferController extends ChangeNotifier {
   final ScanApi Function(String) _apiFactory;
   final Duration pollInterval;
   final Duration watchTimeout;
+  final bool autoDownloadVideo;
+  final bool allowLanHttp;
   String baseUrl = '';
   ScanRequest? request;
   TransferPhase phase = TransferPhase.idle;
@@ -118,7 +122,7 @@ class ScanTransferController extends ChangeNotifier {
         final scan = request!.scan;
         if (scan == null) {
           phase = TransferPhase.paused;
-          message = 'Có lần gửi chưa xác nhận. Bấm thử lại để kiểm tra tác vụ trước khi gửi lại ảnh.';
+          message = 'Có lần gửi chưa xác nhận. Bấm thử lại để kiểm tra job trước khi gửi lại dữ liệu.';
         } else {
           _applyPhase(scan);
           if (scan.status == ScanStatus.completed &&
@@ -156,7 +160,10 @@ class ScanTransferController extends ChangeNotifier {
       );
     }
     final normalized = backendAddress(address);
-    if (kReleaseMode && Uri.parse(normalized).scheme != 'https') {
+    if (allowLanHttp) lanBackendAddress(normalized);
+    if (kReleaseMode &&
+        !allowLanHttp &&
+        Uri.parse(normalized).scheme != 'https') {
       throw const ScanApiException(
         'Bản release cần địa chỉ HTTPS. HTTP cục bộ dùng bản debug.',
       );
@@ -252,7 +259,12 @@ class ScanTransferController extends ChangeNotifier {
     if (!_disposed) await _accept(scan);
   }
 
-  Future<void> startVideo(String path, String name) async {
+  Future<void> startVideo(
+    String path,
+    String name, {
+    String? displayName,
+    int? durationMilliseconds,
+  }) async {
     if (busy || hasPending || !storageReady) return;
     if (!configured) {
       message = 'Hãy cấu hình và kiểm tra kết nối máy chủ trước.';
@@ -266,7 +278,11 @@ class ScanTransferController extends ChangeNotifier {
       _api = _apiFactory(baseUrl);
       await _api!.check(cancelToken: _cancel);
       await _api!.checkVideo(cancelToken: _cancel);
-      final video = await store.importVideo(path);
+      final video = await store.importVideo(
+        path,
+        displayName: displayName,
+        durationMilliseconds: durationMilliseconds,
+      );
       final pending = ScanRequest(
         requestId: newRequestId(),
         baseUrl: baseUrl,
@@ -276,6 +292,7 @@ class ScanTransferController extends ChangeNotifier {
       );
       await store.save(pending);
       request = pending;
+      _watchFrom = DateTime.now();
       await _recordHistory();
       await _sendOrRecover();
     });
@@ -294,7 +311,7 @@ class ScanTransferController extends ChangeNotifier {
     await store.save(pending);
     _applyPhase(scan);
     _notify();
-    if (pending.useMeshy &&
+    if ((pending.useMeshy || (autoDownloadVideo && pending.video != null)) &&
         scan.status == ScanStatus.completed &&
         pending.modelFile == null) {
       await _downloadCurrent();
@@ -383,7 +400,9 @@ class ScanTransferController extends ChangeNotifier {
       pending.modelFile = fileName;
       await store.save(pending);
       phase = TransferPhase.completed;
-      message = 'Đã tải và kiểm tra mô hình. Bạn có thể mở xem 3D hoặc tìm lại trong lịch sử.';
+      message = pending.video != null
+          ? 'Đã tải và kiểm tra GLB trên điện thoại.'
+          : 'Đã tải và kiểm tra mô hình. Bạn có thể mở xem 3D hoặc tìm lại trong lịch sử.';
     } finally {
       if (await temporary.exists()) await temporary.delete();
     }
@@ -413,17 +432,28 @@ class ScanTransferController extends ChangeNotifier {
           ? TransferPhase.failed
           : TransferPhase.paused;
     } on FileSystemException {
-      message = 'Không đọc hoặc lưu được dữ liệu. Kiểm tra dung lượng trống; bộ ảnh gốc vẫn được giữ.';
+      message = 'Không đọc hoặc lưu được dữ liệu. Kiểm tra dung lượng trống; dữ liệu gốc vẫn được giữ.';
       phase = TransferPhase.paused;
-    } catch (_) {
+    } catch (_, stack) {
+      if (kDebugMode) {
+        debugPrintStack(
+          label: 'VIDEO_TRANSFER unexpected error',
+          stackTrace: stack,
+        );
+      }
       message = 'Không hoàn tất được yêu cầu. Thông tin phiên được giữ để kiểm tra lại.';
       phase = TransferPhase.paused;
     } finally {
-      busy = false;
-      if (request != null) await _recordHistory();
-      _cancel = null;
-      _notify();
-      _schedule();
+      // Keep the action locked through durable cleanup. Otherwise a retry can
+      // start while this action is still awaiting disk I/O and lose its token.
+      try {
+        if (request != null) await _recordHistory();
+      } finally {
+        _cancel = null;
+        busy = false;
+        _notify();
+        _schedule();
+      }
     }
   }
 

@@ -224,10 +224,13 @@ void main() {
     },
   );
 
-  test('Debug USB address is available on first run but explicit saved settings win', () async {
-    final store = ScanTransferStore(documents: root);
-    expect(await store.loadAddress(), 'http://127.0.0.1:8001');
-    await store.saveAddress('http://192.0.2.1:8000');
-    expect(await store.loadAddress(), 'http://192.0.2.1:8000');
-  });
+  test(
+    'First run has no hard-coded server and explicit saved settings persist',
+    () async {
+      final store = ScanTransferStore(documents: root);
+      expect(await store.loadAddress(), isEmpty);
+      await store.saveAddress('http://192.0.2.1:8000');
+      expect(await store.loadAddress(), 'http://192.0.2.1:8000');
+    },
+  );
 }

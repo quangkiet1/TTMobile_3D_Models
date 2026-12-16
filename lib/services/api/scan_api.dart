@@ -6,10 +6,31 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../models/scan_job.dart';
+import '../../library/library_store.dart';
+
+String lanBackendAddress(String input) {
+  final normalized = backendAddress(input);
+  final host = Uri.parse(normalized).host;
+  final ip = InternetAddress.tryParse(host);
+  final parts = ip?.rawAddress;
+  if (ip == null ||
+      ip.type != InternetAddressType.IPv4 ||
+      !(parts![0] == 10 ||
+          parts[0] == 127 ||
+          (parts[0] == 172 && parts[1] >= 16 && parts[1] <= 31) ||
+          (parts[0] == 192 && parts[1] == 168))) {
+    throw const FormatException(
+      'Nhập IPv4 nội bộ của PC (10.x, 172.16–31.x hoặc 192.168.x).',
+    );
+  }
+  return normalized;
+}
 
 class ScanApi {
-  ScanApi(String address, {Dio? dio})
-    : baseUrl = backendAddress(address),
+  ScanApi(String address, {Dio? dio, bool localOnly = false, this.requiredMode})
+    : baseUrl = localOnly
+          ? lanBackendAddress(address)
+          : backendAddress(address),
       client = dio ?? Dio() {
     client.options = BaseOptions(
       baseUrl: '$baseUrl/',
@@ -21,6 +42,15 @@ class ScanApi {
   }
   final String baseUrl;
   final Dio client;
+  final String? requiredMode;
+
+  void _checkMode(Map<String, dynamic>? json) {
+    if (requiredMode != null && json?['pipelineMode'] != requiredMode) {
+      throw const ScanApiException(
+        'Mốc 2 chỉ nhận server MOCK. Đặt SCAN_PIPELINE_MODE=mock trên PC.',
+      );
+    }
+  }
 
   Future<T> _call<T>(Future<T> Function() action) async {
     try {
@@ -41,7 +71,7 @@ class ScanApi {
       if (status != null) {
         throw ScanApiException(
           message ??
-              'Máy chủ trả lỗi HTTP $status. Hãy kiểm tra bộ ảnh và phiên bản backend.',
+              'Máy chủ trả lỗi HTTP $status. Hãy kiểm tra dữ liệu và phiên bản backend.',
           status: status,
           retryable: status == 408 || status == 429 || status >= 500,
         );
@@ -76,6 +106,7 @@ class ScanApi {
       cancelToken: cancelToken,
     );
     final data = response.data!;
+    _checkMode(data);
     if (data['status'] != 'ok' ||
         data['capabilities'] is! Map ||
         (data['capabilities'] as Map)['requestLookup'] != true ||
@@ -97,6 +128,7 @@ class ScanApi {
           '/scans/by-request/$requestId',
           cancelToken: cancelToken,
         );
+        _checkMode(response.data);
         return ServerScan.fromJson(response.data!);
       });
     } on ScanApiException catch (error) {
@@ -111,6 +143,7 @@ class ScanApi {
       cancelToken: cancelToken,
     );
     final capabilities = response.data?['capabilities'];
+    _checkMode(response.data);
     if (capabilities is! Map || capabilities['video'] != true) {
       throw const ScanApiException(
         'Backend chưa hỗ trợ video. Hãy khởi động lại API và worker bằng bản mới.',
@@ -196,6 +229,7 @@ class ScanApi {
       onSendProgress: onProgress,
       cancelToken: cancelToken,
     );
+    _checkMode(response.data);
     return ServerScan.fromJson(response.data!);
   });
 
@@ -205,6 +239,7 @@ class ScanApi {
           '/scans/$id',
           cancelToken: cancelToken,
         );
+        _checkMode(response.data);
         final scan = ServerScan.fromJson(response.data!);
         if (scan.id != id) throw const FormatException('Wrong scan ID');
         return scan;
@@ -234,6 +269,13 @@ class ScanApi {
 }
 
 Future<void> checkDownloadedModel(String path, ModelResult model) async {
+  if (model.isMock) {
+    final checked = await inspectGlb(path);
+    if (checked['bytes'] != model.bytes || checked['sha256'] != model.sha256) {
+      throw const FormatException('GLB MOCK không khớp máy chủ.');
+    }
+    return;
+  }
   await compute(_checkModel, {
     'path': path,
     'bytes': model.bytes,
