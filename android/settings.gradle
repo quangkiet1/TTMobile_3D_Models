@@ -25,7 +25,8 @@ if (gradle.startParameter.projectProperties.containsKey('includeViewerGestureTes
 }
 
 def unityExport = file('unity-export')
-if (new File(unityExport, 'unityLibrary/build.gradle').isFile()) {
+if (gradle.startParameter.projectProperties.containsKey('enableLegacyUnity') &&
+        new File(unityExport, 'unityLibrary/build.gradle').isFile()) {
     include ':unityLibrary'
     project(':unityLibrary').projectDir = new File(unityExport, 'unityLibrary')
     new File(unityExport, 'unityLibrary').eachDir { child ->

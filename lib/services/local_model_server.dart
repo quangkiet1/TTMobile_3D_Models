@@ -96,7 +96,7 @@ model-viewer{width:100%;height:100%;touch-action:none;--progress-bar-color:#176b
 <model-viewer id="scan-model" src="/model.glb" camera-controls touch-action="none" <!-- orientation -->
  interaction-prompt="none" camera-orbit="0deg 75deg 105%" min-camera-orbit="auto 0deg 10%"
  max-camera-orbit="auto 180deg 400%" shadow-intensity="0.5" exposure="1"
- alt="Mô hình dựng từ bộ ảnh của phiên đã chọn"></model-viewer>
+ alt="Mô hình 3D tương tác"></model-viewer>
 <script>
 const model = document.getElementById('scan-model');
 let loaded = false, lastCamera = 0;

@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-16",
+  "architecture": "Offline Android GLB library",
+  "checkpoint": "51258d5",
+  "stages": {
+    "1": "PASS",
+    "2": "PASS on TECNO with packaged Box",
+    "3": "PASS native DocumentsUI import and cold offline restart",
+    "4": "PASS rename, cancel delete, delete, landscape, reopen",
+    "5": "PASS Android debug scope"
+  },
+  "flutterTestsPassed": 69,
+  "newLibraryStoreTestsPassed": 3,
+  "analyze": "No issues found",
+  "apk": {
+    "bytes": 100219291,
+    "sha256": "55dc2f8931cc7fa46367196af112d4852005a61885cd7f3b40695566677b4986",
+    "unityBundled": false,
+    "sampleBundled": true,
+    "rendererBundled": true
+  },
+  "offline": {
+    "passed": true,
+    "sourceDownloadsDeleted": true,
+    "activeDefaultNetwork": [
+      "Active default network: none"
+    ],
+    "coldRestart": true
+  },
+  "integrity": {
+    "passed": true,
+    "oldDataFilesUnchanged": 49,
+    "flutterBuildCacheReplacedByInstall": true,
+    "apkSha256": "55dc2f8931cc7fa46367196af112d4852005a61885cd7f3b40695566677b4986",
+    "installedApkMatches": true,
+    "fatalCrashFound": false
+  },
+  "limitations": [
+    "No user Tripo3D GLB supplied",
+    "Debug ARM64 TECNO only",
+    "100 MiB self-contained GLB; no Draco, Meshopt or KTX2",
+    "Legacy source and dependencies retained for recovery"
+  ],
+  "evidenceDirectory": "local_data/test_runs/glb_library"
+}

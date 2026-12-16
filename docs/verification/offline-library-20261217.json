@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-17",
+  "flutter": "3.50.1",
+  "dart": "3.14.0",
+  "dependencies": {
+    "material_ui": "1.13.0",
+    "model_viewer_plus": "1.10.0",
+    "webview_flutter": "4.14.1",
+    "path_provider": "2.1.6",
+    "crypto": "3.0.8"
+  },
+  "apk": {
+    "path": "build\\app\\outputs\\flutter-apk\\app-debug.apk",
+    "bytes": 100219291,
+    "sha256": "3aeca246732d41e901b23ed339435a428790e43b9d33e1878c394a1228263376"
+  },
+  "device": {
+    "model": "TECNO CM5",
+    "serial": "138412552J008284",
+    "android": 16,
+    "api": 36
+  },
+  "analysis": "PASS: no issues",
+  "flutter_tests": {
+    "passed": 72,
+    "failed": 0,
+    "library": 6,
+    "legacy": 66
+  },
+  "preserved_user_files": 52,
+  "test_entry_removed": true,
+  "current_process_fatal_crash": false,
+  "native": {
+    "missing_file": "PASS",
+    "retry": "PASS",
+    "offline_restart": "PASS",
+    "offline_test_model": "PASS",
+    "offline_sample": "PASS",
+    "offline_wolf": "PASS",
+    "test_model_id": "911a0151c7de868db4f35287ed4bd7ba"
+  },
+  "installed": {
+    "installed_sha256": "3aeca246732d41e901b23ed339435a428790e43b9d33e1878c394a1228263376",
+    "matches_built_apk": true,
+    "restored_settings": {
+      "airplane_mode_on": "0",
+      "wifi_on": "1",
+      "mobile_data": "1",
+      "stay_on_while_plugged_in": "0",
+      "accelerometer_rotation": "0",
+      "user_rotation": "0"
+    },
+    "test_downloads_removed": true
+  },
+  "manual_device_tests": {
+    "sample_and_import_labels": "PASS",
+    "native_glb_import": "PASS",
+    "render_textured_wolf": "PASS",
+    "zoom_rotate_reset": "PASS",
+    "drag_rotation": "PASS",
+    "rename_empty_validation": "PASS",
+    "rename_save": "PASS",
+    "cancel_delete": "PASS",
+    "confirm_delete_and_file_cleanup": "PASS",
+    "reject_broken_glb": "PASS",
+    "portrait_landscape": "PASS",
+    "sequential_models": "PASS"
+  }
+}

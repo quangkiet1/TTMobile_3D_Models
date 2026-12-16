@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:object_3d_scanner/app.dart';
+import 'package:object_3d_scanner/legacy_scan_app.dart';
 import 'package:object_3d_scanner/models/photo_batch.dart';
 import 'package:object_3d_scanner/services/gallery_service.dart';
 import 'package:object_3d_scanner/services/photo_session_controller.dart';
