@@ -11,7 +11,7 @@ import struct
 from PIL import Image
 
 
-def validate(path):
+def validate(path, *, require_embedded=False):
     data = path.read_bytes()
     if len(data) < 20:
         raise ValueError("GLB file is empty or truncated")
@@ -26,14 +26,21 @@ def validate(path):
         offset += 8
         if size % 4 or offset + size > len(data) or kind in chunks:
             raise ValueError("Invalid GLB chunk length or duplicate chunk")
-        chunks[kind] = data[offset:offset + size]
+        chunks[kind] = memoryview(data)[offset:offset + size]
         offset += size
     if 0x4E4F534A not in chunks or 0x004E4942 not in chunks:
         raise ValueError("GLB must contain JSON and BIN chunks")
-    document = json.loads(chunks[0x4E4F534A])
+    if require_embedded and list(chunks)[:2] != [0x4E4F534A, 0x004E4942]:
+        raise ValueError("GLB chunks are out of order")
+    document = json.loads(bytes(chunks[0x4E4F534A]))
+    if require_embedded:
+        if document.get("asset", {}).get("version") != "2.0":
+            raise ValueError("Expected a glTF 2.0 document")
+        if any("uri" in image for image in document.get("images", [])):
+            raise ValueError("External image resources are not supported")
     binary = chunks[0x004E4942]
     buffers = document.get("buffers", [])
-    if len(buffers) != 1 or "uri" in buffers[0] or buffers[0]["byteLength"] > len(binary):
+    if len(buffers) != 1 or "uri" in buffers[0] or not 0 < buffers[0]["byteLength"] <= len(binary):
         raise ValueError("GLB must contain one embedded binary buffer")
 
     def buffer_view(index):

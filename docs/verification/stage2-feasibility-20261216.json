@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-16",
+  "stage": 2,
+  "kind": "feasibility_survey_after_stage3",
+  "acceptanceStatus": "FAIL",
+  "newReconstructionExperimentsRun": false,
+  "runtimeCodeChanged": false,
+  "newModelsInstalled": false,
+  "newCaptureRequested": false,
+  "existingUserPhotoCount": 8,
+  "manualPhotoLimit": 9,
+  "newUserVideoAvailable": false,
+  "stage3AcceptedWithLabelledControls": true,
+  "existingBestDiagnostic": {
+    "registeredImages": 4,
+    "sparsePoints": 3,
+    "glbPublished": false
+  },
+  "modelViewerPlus": {
+    "declared": "^1.10.0",
+    "resolved": "1.10.0",
+    "alreadyInProject": true,
+    "usedAs": "Bundled model-viewer JavaScript rendered by custom local WebView page",
+    "createsGeometryFromPhotos": false
+  },
+  "existingVideoImplementation": {
+    "file": "backend/video.py",
+    "candidateFps": 3,
+    "selectedFrames": [
+      12,
+      60
+    ],
+    "roi": "central 80 percent rectangle, not object segmentation",
+    "qualityGeometryGate": "SIFT/homography selection; not proof of 3D or full orbit",
+    "userObjectVideoQualityAccepted": false
+  },
+  "proposedExperimentsNotYetRun": [
+    "Refined object masks and track-level checks on existing eight photos",
+    "MASt3R CPU pair pilot in an isolated environment before any full eight-image benchmark",
+    "VGGT camera/COLMAP export feasibility after measuring local resource needs"
+  ],
+  "futureDataOptions": [
+    "One short real video; algorithm may use more than nine extracted frames",
+    "Optional controlled object with at most nine manually captured views"
+  ],
+  "sourceFiles": [
+    {
+      "file": "pubspec.yaml",
+      "sha256": "9d9661a21c6a63fc7ad0b149f02f064776793acb0e7981f0d96a2557a89ed273"
+    },
+    {
+      "file": "pubspec.lock",
+      "sha256": "dac5a4c9720e0543eeab5ef229ae03abaaad3863bf24aa951d6252b4de3f2f0f"
+    },
+    {
+      "file": "lib/services/local_model_server.dart",
+      "sha256": "65a9cf9467ab7080df296efe1af0d37ca1f417dea1c957be08b937391ac12876"
+    },
+    {
+      "file": "backend/video.py",
+      "sha256": "04e861c556672e2ee5df2d70eda36ff31f6109d749b10631b2f3c5c351ac3b78"
+    },
+    {
+      "file": "backend/worker.py",
+      "sha256": "00c7ab874d29b83c6fd39f3aab87d957ffb560d2b06fed4ec31a938a670cfe6e"
+    },
+    {
+      "file": "tools/photogrammetry/run_pipeline.py",
+      "sha256": "31ed3e62a6bae32845d131a12f5b441b5b3c72e8f9773e8a5f1243e19658d66d"
+    }
+  ],
+  "sources": [
+    "https://pub.dev/packages/model_viewer_plus",
+    "https://colmap.github.io/tutorial.html",
+    "https://colmap.github.io/faq.html#mask-image-regions",
+    "https://github.com/cdcseacave/openMVS/wiki/Usage",
+    "https://github.com/naver/mast3r",
+    "https://github.com/facebookresearch/vggt"
+  ],
+  "report": "docs/lo-trinh-unity/khao-sat-kha-thi-giai-doan-2-20261216.md"
+}

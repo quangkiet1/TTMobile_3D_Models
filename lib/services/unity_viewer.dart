@@ -27,7 +27,7 @@ class UnityViewer {
       'path': verifiedPath,
       'scanId': entry.scanId,
       'sha256': entry.model!.sha256,
-      'title': entry.name,
+      'title': entry.source == meshySource ? aiModelLabel : entry.name,
       'isTestData': entry.isTestData,
       'flipUpright': entry.flipUpright,
     });

@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-16",
+  "stage2Accepted": false,
+  "meshyLiveVerified": false,
+  "paidRequests": 0,
+  "meshyEnvReady": false,
+  "realVideoAvailable": false,
+  "evidenceDirectory": "local_data/test_runs/stage2_colmap_diag_20261216",
+  "pythonPassed": 100,
+  "flutterPassed": 66,
+  "dartAnalyzeClean": true,
+  "meshyMockSmokePassed": true,
+  "userEightOriginalHashesIntact": true,
+  "userEightExperiments": [
+    {"name": "00_baseline_default", "verifiedPairs": 7, "largestRegistered": 0, "sparsePoints": 0, "models": 0, "openMvsRun": false},
+    {"name": "01_seq_matcher_overlap3", "verifiedPairs": 7, "largestRegistered": 2, "sparsePoints": 30, "models": 1, "openMvsRun": false},
+    {"name": "02_camera_pinhole", "verifiedPairs": 7, "largestRegistered": 0, "sparsePoints": 0, "models": 0, "openMvsRun": false},
+    {"name": "03_camera_per_image", "verifiedPairs": 7, "largestRegistered": 0, "sparsePoints": 0, "models": 0, "openMvsRun": false},
+    {"name": "03b_camera_single_per_image", "verifiedPairs": 7, "largestRegistered": 0, "sparsePoints": 0, "models": 0, "openMvsRun": false},
+    {"name": "04_mapper_fixed_k", "verifiedPairs": 7, "largestRegistered": 0, "sparsePoints": 0, "models": 0, "openMvsRun": false},
+    {"name": "05_mapper_relaxed_init", "verifiedPairs": 7, "largestRegistered": 3, "sparsePoints": 33, "models": 2, "openMvsRun": false},
+    {"name": "06_mapper_relaxed_fixed_k", "verifiedPairs": 7, "largestRegistered": 3, "sparsePoints": 33, "models": 2, "openMvsRun": false},
+    {"name": "07_matching_ratio085_guided", "verifiedPairs": 8, "largestRegistered": 3, "sparsePoints": 86, "models": 1, "openMvsRun": false},
+    {"name": "08_object_mask_relaxed", "verifiedPairs": 1, "largestRegistered": 0, "sparsePoints": 0, "models": 0, "openMvsRun": false}
+  ],
+  "publicNineSequentialControl": {
+    "name": "sceaux9_seq_overlap3",
+    "verifiedPairs": 20,
+    "allCalibrated": true,
+    "registered": 9,
+    "sparsePoints": 4378,
+    "meanReprojPx": 0.3528
+  },
+  "publicNineFullPipelineReference": {
+    "run": "local_data/test_runs/stage2_recheck_20261216_131850/public9-new",
+    "registered": 9,
+    "sparsePoints": 4587,
+    "triangles": 99892,
+    "bytes": 5301204,
+    "sha256": "402a5f4259f7f7dc9e2f3edfc8a91e3be59b742d11b7f1cd51efc81da77eaabe",
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  },
+  "tecnoDraftNineMug": {
+    "run": "local_data/test_runs/stage2_colmap_diag_20261216/tecno_mug9_default",
+    "status": "FAIL",
+    "imageCount": 9,
+    "exifPresent": false,
+    "verifiedPairs": 13,
+    "isolatedImages": ["0001.jpg"],
+    "models": [
+      {"model": "0", "registered": 4, "images": ["0002.jpg", "0003.jpg", "0004.jpg", "0005.jpg"], "sparsePoints": 516},
+      {"model": "1", "registered": 4, "images": ["0000.jpg", "0006.jpg", "0007.jpg", "0008.jpg"], "sparsePoints": 907}
+    ],
+    "largestRegistered": 4,
+    "requiredRegistered": 8,
+    "openMvsRun": false
+  }
+}

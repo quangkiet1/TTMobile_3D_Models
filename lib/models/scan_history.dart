@@ -73,7 +73,7 @@ class ScanHistoryEntry {
     imageCount: request.video == null
         ? request.batch.photos.length
         : (request.scan?.imageCount ?? 0),
-    source: request.video == null ? 'photos' : 'video',
+    source: request.source,
     status: status,
     error: error,
     errorCode: request.scan?.errorCode,
@@ -166,9 +166,7 @@ class ScanHistoryEntry {
         (entry.scanId != null && !validScanId(entry.scanId!)) ||
         entry.name.trim().isEmpty ||
         entry.name.length > 80 ||
-        !['photos', 'video'].contains(entry.source) ||
-        entry.imageCount < (entry.source == 'video' ? 0 : 8) ||
-        entry.imageCount > 150 ||
+        !validScanImageCount(entry.source, entry.imageCount) ||
         (entry.status == HistoryStatus.completed &&
             (entry.model == null || entry.scanId == null)) ||
         (entry.modelFile != null &&

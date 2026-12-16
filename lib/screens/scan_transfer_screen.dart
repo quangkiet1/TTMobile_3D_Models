@@ -6,6 +6,7 @@ import '../models/scan_history.dart';
 import '../services/scan_transfer_controller.dart';
 import 'backend_settings_screen.dart';
 import 'model_viewer_screen.dart';
+import 'meshy_photo_selection_screen.dart';
 import 'scan_history_screen.dart';
 import '../widgets/scan_failure_help.dart';
 
@@ -35,6 +36,11 @@ String stageLabel(String? stage) => switch (stage) {
   'starting' || 'preparing_images' => 'Chuẩn bị ảnh',
   'extracting_video' => 'Trích khung hình từ video',
   'selecting_frames' || 'frames_ready' => 'Chọn khung rõ và có phần chung',
+  'meshy_submitting' => 'Đang gửi ảnh đã chọn tới Meshy',
+  'meshy_queued' => 'Đang chờ lượt xử lý tại Meshy',
+  'meshy_generating' => 'Meshy đang dựng mô hình',
+  'meshy_reconnecting' => 'Máy chủ đang kết nối lại với Meshy',
+  'meshy_downloading' => 'Máy chủ đang tải GLB từ Meshy',
   '01_features' => 'Tìm chi tiết trong ảnh',
   '02_matching' => 'Ghép các góc chụp',
   '03_sparse' || '04_sparse_export' => 'Ước lượng vị trí camera',
@@ -58,6 +64,21 @@ class ScanTransferScreen extends StatefulWidget {
 
 class _ScanTransferScreenState extends State<ScanTransferScreen> {
   final _name = TextEditingController(text: 'Vật thể');
+  PhotoBatch? _meshyBatch;
+
+  Future<void> _selectMeshyPhotos() async {
+    final selected = await Navigator.push<PhotoBatch>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MeshyPhotoSelectionScreen(
+          batch: widget.batch!,
+          initial: _meshyBatch,
+        ),
+      ),
+    );
+    if (mounted && selected != null) setState(() => _meshyBatch = selected);
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -146,9 +167,6 @@ class _ScanTransferScreenState extends State<ScanTransferScreen> {
               ),
               const SizedBox(height: 16),
               if (starting && widget.batch != null) ...[
-                Text(
-                  '${widget.batch!.photos.length} ảnh của cùng một vật thể sẽ được gửi tới máy chủ bạn chọn.',
-                ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _name,
@@ -160,11 +178,44 @@ class _ScanTransferScreenState extends State<ScanTransferScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                FilledButton(
+                OutlinedButton(
+                  onPressed: transfer.busy ? null : _selectMeshyPhotos,
+                  child: Text(
+                    _meshyBatch == null
+                        ? 'Chọn 1–4 ảnh cho Meshy AI'
+                        : 'Đổi ảnh hoặc thứ tự gửi',
+                  ),
+                ),
+                if (_meshyBatch case final selected?) ...[
+                  Text(
+                    'Thứ tự gửi: ${selected.photos.map((photo) => 'ảnh ${widget.batch!.photos.indexOf(photo) + 1}').join(' → ')}. '
+                    'Ảnh đầu tiên là mặt trước.',
+                  ),
+                  const Text(
+                    'Ảnh đã chọn sẽ được gửi đến Meshy và tác vụ sử dụng credits.',
+                  ),
+                  FilledButton(
+                    onPressed:
+                        transfer.busy ||
+                            !transfer.storageReady ||
+                            !transfer.configured
+                        ? null
+                        : () => transfer.start(
+                            selected,
+                            _name.text,
+                            useMeshy: true,
+                          ),
+                    child: const Text('Gửi ảnh và dựng bằng Meshy'),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                const Text('COLMAP/OpenMVS thử nghiệm · Cần 8–9 ảnh'),
+                OutlinedButton(
                   onPressed:
                       transfer.busy ||
                           !transfer.storageReady ||
-                          !transfer.configured
+                          !transfer.configured ||
+                          !widget.batch!.meetsMinimumCount
                       ? null
                       : () => transfer.start(widget.batch!, _name.text),
                   child: const Text('Tải ảnh và dựng mô hình'),
@@ -184,6 +235,7 @@ class _ScanTransferScreenState extends State<ScanTransferScreen> {
                   child: const Text('Cấu hình kết nối máy chủ'),
                 ),
               if (request != null) ...[
+                if (request.useMeshy) const Text(aiModelLabel),
                 Text(
                   request.video == null
                       ? 'Vật thể: ${request.name} · ${request.batch.photos.length} ảnh'
@@ -211,7 +263,10 @@ class _ScanTransferScreenState extends State<ScanTransferScreen> {
               if (transfer.phase == TransferPhase.checking ||
                   transfer.phase == TransferPhase.watching) ...[
                 const SizedBox(height: 20),
-                const LinearProgressIndicator(),
+                LinearProgressIndicator(
+                  value: scan?.progress == null ? null : scan!.progress! / 100,
+                ),
+                if (scan?.progress != null) Text('${scan!.progress}%'),
                 const SizedBox(height: 12),
                 Text(
                   scan?.status == ScanStatus.processing
@@ -241,7 +296,8 @@ class _ScanTransferScreenState extends State<ScanTransferScreen> {
                   onPressed: transfer.busy ? null : transfer.retry,
                   child: const Text('Cập nhật lý do từ máy chủ'),
                 ),
-                ScanFailureHelp(errorCode: scan?.errorCode),
+                if (request?.useMeshy != true)
+                  ScanFailureHelp(errorCode: scan?.errorCode),
               ],
               if (transfer.phase == TransferPhase.paused &&
                   request != null &&

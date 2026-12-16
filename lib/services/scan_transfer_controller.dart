@@ -180,13 +180,18 @@ class ScanTransferController extends ChangeNotifier {
     }
   }
 
-  Future<void> start(PhotoBatch batch, String name) async {
+  Future<void> start(
+    PhotoBatch batch,
+    String name, {
+    bool useMeshy = false,
+  }) async {
     if (busy || hasPending || !storageReady) return;
-    if (!batch.meetsMinimumCount ||
-        batch.photos.length > PhotoLimits.maxPhotos ||
+    if ((useMeshy ? !validMeshyPhotos(batch) : !batch.meetsMinimumCount) ||
         batch.photos.any((p) => p.width * p.height > 60000000) ||
         batch.photos.fold<int>(0, (n, p) => n + p.bytes) > 500 * 1024 * 1024) {
-      message = 'Cần 8–9 ảnh thủ công, tối đa 60 megapixel mỗi ảnh và tổng không quá 500 MiB.';
+      message = useMeshy
+          ? 'Cần 1–4 ảnh khác nhau, tối đa 20 MB và 60 megapixel mỗi ảnh.'
+          : 'Cần 8–9 ảnh thủ công, tối đa 60 megapixel mỗi ảnh và tổng không quá 500 MiB.';
       phase = TransferPhase.failed;
       _notify();
       return;
@@ -202,14 +207,17 @@ class ScanTransferController extends ChangeNotifier {
       _api?.close();
       _api = _apiFactory(baseUrl);
       await _api!.check(cancelToken: _cancel);
+      if (useMeshy) await _api!.checkMeshy(cancelToken: _cancel);
       final pending = ScanRequest(
         requestId: newRequestId(),
         baseUrl: baseUrl,
         name: name.trim().isEmpty ? 'Vật thể' : name.trim(),
         batch: batch,
+        useMeshy: useMeshy,
       );
       await store.save(pending); // Durable request identity BEFORE the POST.
       request = pending;
+      _watchFrom = DateTime.now();
       await _recordHistory();
       await _sendOrRecover();
     });
@@ -275,10 +283,9 @@ class ScanTransferController extends ChangeNotifier {
 
   Future<void> _accept(ServerScan scan) async {
     final pending = request!;
-    if (pending.video != null
-        ? scan.source != 'video'
-        : (scan.source != 'photos' ||
-              scan.imageCount != pending.batch.photos.length)) {
+    if (scan.source != pending.source ||
+        (pending.video == null &&
+            scan.imageCount != pending.batch.photos.length)) {
       throw const ScanApiException(
         'Số ảnh trên máy chủ không khớp yêu cầu đã gửi.',
       );
@@ -287,6 +294,11 @@ class ScanTransferController extends ChangeNotifier {
     await store.save(pending);
     _applyPhase(scan);
     _notify();
+    if (pending.useMeshy &&
+        scan.status == ScanStatus.completed &&
+        pending.modelFile == null) {
+      await _downloadCurrent();
+    }
   }
 
   void _applyPhase(ServerScan scan) {
@@ -337,44 +349,44 @@ class ScanTransferController extends ChangeNotifier {
 
   Future<void> download() async {
     if (busy || request?.scan?.status != ScanStatus.completed) return;
-    await _action(() async {
-      final pending = request!;
-      final scan = pending.scan!;
-      final root = await store.directory();
-      final fileName = 'model_${scan.id}.glb';
-      final temporary = File('${root.path}/$fileName.part');
-      phase = TransferPhase.downloading;
-      downloadProgress = null;
-      _notify();
+    await _action(_downloadCurrent);
+  }
+
+  Future<void> _downloadCurrent() async {
+    final pending = request!;
+    final scan = pending.scan!;
+    final root = await store.directory();
+    final fileName = 'model_${scan.id}.glb';
+    final temporary = File('${root.path}/$fileName.part');
+    phase = TransferPhase.downloading;
+    downloadProgress = null;
+    _notify();
+    try {
+      await _api!.download(
+        scan,
+        temporary.path,
+        cancelToken: _cancel!,
+        onProgress: (received, total) {
+          downloadProgress = total > 0 ? (received / total).clamp(0, 1) : null;
+          _notify();
+        },
+      );
       try {
-        await _api!.download(
-          scan,
-          temporary.path,
-          cancelToken: _cancel!,
-          onProgress: (received, total) {
-            downloadProgress = total > 0
-                ? (received / total).clamp(0, 1)
-                : null;
-            _notify();
-          },
+        await checkDownloadedModel(temporary.path, scan.model!);
+      } catch (_) {
+        throw const ScanApiException(
+          'File mô hình bị thiếu, hỏng hoặc không khớp SHA-256. Hãy tải lại.',
+          retryable: true,
         );
-        try {
-          await checkDownloadedModel(temporary.path, scan.model!);
-        } catch (_) {
-          throw const ScanApiException(
-            'File mô hình bị thiếu, hỏng hoặc không khớp SHA-256. Hãy tải lại.',
-            retryable: true,
-          );
-        }
-        await temporary.rename('${root.path}/$fileName');
-        pending.modelFile = fileName;
-        await store.save(pending);
-        phase = TransferPhase.completed;
-        message = 'Đã tải và kiểm tra mô hình. Bạn có thể mở xem 3D hoặc tìm lại trong lịch sử.';
-      } finally {
-        if (await temporary.exists()) await temporary.delete();
       }
-    });
+      await temporary.rename('${root.path}/$fileName');
+      pending.modelFile = fileName;
+      await store.save(pending);
+      phase = TransferPhase.completed;
+      message = 'Đã tải và kiểm tra mô hình. Bạn có thể mở xem 3D hoặc tìm lại trong lịch sử.';
+    } finally {
+      if (await temporary.exists()) await temporary.delete();
+    }
   }
 
   Future<void> _action(Future<void> Function() work) async {
@@ -536,7 +548,7 @@ class ScanTransferController extends ChangeNotifier {
     final temporary = File('${root.path}/$fileName.history.part');
     try {
       final scan = await api.status(entry.scanId!, cancelToken: cancelToken);
-      if (scan.status != ScanStatus.completed) {
+      if (scan.status != ScanStatus.completed || scan.source != entry.source) {
         throw const ScanApiException(
           'Máy chủ chưa có mô hình thành công cho phiên này.',
         );

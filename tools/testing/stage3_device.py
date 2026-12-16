@@ -10,8 +10,9 @@ def main():
     parser.add_argument('action',choices=['snapshot','tap','swipe','key','launch'])
     parser.add_argument('value',nargs='?',default='state')
     parser.add_argument('--name',default='state')
+    parser.add_argument('--output-dir',type=Path,default=ROOT/'local_data/test_runs/stage3_unity_20261215/ui')
     args=parser.parse_args()
-    out=ROOT/'local_data/test_runs/stage3_unity_20261215/ui';out.mkdir(parents=True,exist_ok=True)
+    out=args.output_dir.resolve();out.relative_to(ROOT/'local_data');out.mkdir(parents=True,exist_ok=True)
     prefix=['C:/Android/Sdk/platform-tools/adb.exe','-s','138412552J008284']
     def adb(*parts):return subprocess.check_output([*prefix,*parts],stderr=subprocess.PIPE,timeout=35)
     power=adb('shell','dumpsys','power').decode(errors='replace')

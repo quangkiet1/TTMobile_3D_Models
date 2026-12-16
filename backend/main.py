@@ -11,7 +11,7 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadF
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from .config import Settings
+from .config import MESHY_MAX_FILE_BYTES, MESHY_MAX_PHOTOS, Settings
 from .diagnostics import saved_reconstruction_failure
 from .store import Store
 from .uploads import accept_uploads, accept_video
@@ -29,11 +29,12 @@ class ScanView(BaseModel):
     name: str
     status: Literal["queued", "processing", "completed", "failed"]
     imageCount: int
-    source: Literal["photos", "video"] = "photos"
+    source: Literal["photos", "video", "meshy"] = "photos"
     createdAt: str
     startedAt: str | None
     finishedAt: str | None
     stage: str | None
+    progress: int | None = None
     error: ScanError | None
     model: dict | None
 
@@ -47,7 +48,7 @@ def view(row, folder=None):
         model["url"] = f"/scans/{row['id']}/model"
     return ScanView(scanId=row["id"], name=row["name"], status=row["status"], imageCount=row["image_count"], source=row.get("source", "photos"),
                     createdAt=row["created_at"], startedAt=row["started_at"], finishedAt=row["finished_at"],
-                    stage=row["stage"], error=error, model=model)
+                    stage=row["stage"], progress=row.get("progress"), error=error, model=model)
 
 
 def create_app(settings=None):
@@ -79,25 +80,22 @@ def create_app(settings=None):
     def health():
         data_id = hashlib.sha256(str(settings.data_dir).casefold().encode()).hexdigest()[:16]
         return {"status": "ok", "service": "object_3d_scanner", "dataId": data_id,
-                **app.state.store.health(), "capabilities": {"idempotency": True, "requestLookup": True, "video": True},
+                **app.state.store.health(), "capabilities": {"idempotency": True, "requestLookup": True, "video": True,
+                                                              "meshy": settings.meshy_enabled},
                 "limits": {"minPhotos": settings.min_photos, "maxPhotos": settings.max_photos,
                            "maxFileBytes": settings.max_file_bytes, "maxBatchBytes": settings.max_batch_bytes,
                            "maxPixels": settings.max_pixels, "maxPending": settings.max_pending,
+                           "maxMeshyPhotos": MESHY_MAX_PHOTOS, "maxMeshyFileBytes": MESHY_MAX_FILE_BYTES,
                            "maxVideoBytes": settings.max_video_bytes, "maxVideoSeconds": settings.max_video_seconds,
                            "maxVideoFrames": settings.max_video_frames}}
 
-    @app.post("/scans", status_code=202, response_model=ScanView,
-              responses={413: {"description": "Upload too large"}, 422: {"description": "Invalid images"},
-                         503: {"description": "Queue or upload validator busy"}, 507: {"description": "Low disk space"}})
-    def create_scan(files: Annotated[list[UploadFile], File(description="8–9 manual JPG/PNG photos of the same object")],
-                    name: Annotated[str, Form(min_length=1, max_length=80)] = "Vật thể",
-                    idempotency_key: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None):
+    def queue_photos(files, name, idempotency_key, *, source):
         if not upload_lock.acquire(blocking=False):
             raise HTTPException(503, detail={"code": "UPLOAD_BUSY", "message": "Đang kiểm tra bộ ảnh khác. Hãy thử lại sau."}, headers={"Retry-After": "5"})
         try:
             scan_id = str(uuid4())
             scan_id = accept_uploads(files, name, scan_id, settings, app.state.store,
-                                     str(idempotency_key) if idempotency_key else None)
+                                     str(idempotency_key) if idempotency_key else None, source=source)
             logger.info("Scan queued id=%s photos=%s", scan_id, len(files))
             return view(get(scan_id), settings.scan_dir(scan_id))
         except OSError:
@@ -107,6 +105,24 @@ def create_app(settings=None):
             upload_lock.release()
             for upload in files:
                 upload.file.close()
+
+    @app.post("/scans", status_code=202, response_model=ScanView)
+    def create_scan(files: Annotated[list[UploadFile], File(description="8–9 manual JPG/PNG photos")],
+                    name: Annotated[str, Form(min_length=1, max_length=80)] = "Vật thể",
+                    idempotency_key: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None):
+        return queue_photos(files, name, idempotency_key, source="photos")
+
+    @app.post("/scans/meshy", status_code=202, response_model=ScanView,
+              max_body_size=MESHY_MAX_PHOTOS * MESHY_MAX_FILE_BYTES + 1024**2,
+              form_limits={"max_files": MESHY_MAX_PHOTOS, "max_fields": 1, "max_part_size": 1024})
+    def create_meshy(files: Annotated[list[UploadFile], File(min_length=1, max_length=MESHY_MAX_PHOTOS,
+                                                            description="1–4 JPG/PNG photos, front view first")],
+                     idempotency_key: Annotated[UUID, Header(alias="Idempotency-Key")],
+                     name: Annotated[str, Form(min_length=1, max_length=80)] = "Vật thể"):
+        if not settings.meshy_enabled:
+            raise HTTPException(503, detail={"code": "MESHY_DISABLED",
+                                            "message": "Máy chủ chưa bật Meshy. Cần cấu hình API key và cho phép sử dụng credits."})
+        return queue_photos(files, name, idempotency_key, source="meshy")
 
     @app.post("/scans/video", status_code=202, response_model=ScanView)
     def create_video(file: Annotated[list[UploadFile], File(min_length=1, max_length=1, description="Exactly one video, at most 60 seconds and 250 MiB")],

@@ -118,6 +118,24 @@ class ScanApi {
     }
   });
 
+  Future<void> checkMeshy({CancelToken? cancelToken}) => _call(() async {
+    final response = await client.get<Map<String, dynamic>>(
+      '/health',
+      cancelToken: cancelToken,
+    );
+    final capabilities = response.data?['capabilities'];
+    if (capabilities is! Map || capabilities['meshy'] != true) {
+      throw const ScanApiException(
+        'Máy chủ chưa bật Meshy. Cần cấu hình API key và cho phép sử dụng credits.',
+      );
+    }
+    if (response.data?['workerOnline'] != true) {
+      throw const ScanApiException(
+        'Worker dựng mô hình chưa chạy. Hãy khởi động lại phiên backend.',
+      );
+    }
+  });
+
   Future<ServerScan> submit(
     ScanRequest request, {
     required ProgressCallback onProgress,
@@ -142,12 +160,20 @@ class ScanApi {
           await MultipartFile.fromFile(video.path, filename: 'capture.mp4'),
         ),
       );
-    } else if (!request.batch.meetsMinimumCount) {
+    } else if (request.useMeshy && !validMeshyPhotos(request.batch)) {
+      throw const ScanApiException(
+        'Chọn 1–4 ảnh khác nhau, tối đa 20 MB mỗi ảnh.',
+      );
+    } else if (!request.useMeshy && !request.batch.meetsMinimumCount) {
       throw const ScanApiException('Chỉ gửi 8–9 ảnh thủ công.');
     }
     for (final photo in request.batch.photos) {
       final file = File(photo.path);
-      if (!await file.exists() || await file.length() != photo.bytes) {
+      if (!await file.exists() ||
+          await file.length() != photo.bytes ||
+          (request.useMeshy &&
+              (await sha256.bind(file.openRead()).first).toString() !=
+                  photo.sha256)) {
         throw const ScanApiException(
           'Một ảnh đã mất hoặc thay đổi. Quay lại bộ ảnh để chọn lại.',
         );
@@ -160,7 +186,11 @@ class ScanApi {
       );
     }
     final response = await client.post<Map<String, dynamic>>(
-      video == null ? '/scans' : '/scans/video',
+      switch (request.source) {
+        meshySource => '/scans/meshy',
+        'video' => '/scans/video',
+        _ => '/scans',
+      },
       data: form,
       options: Options(headers: {'Idempotency-Key': request.requestId}),
       onSendProgress: onProgress,

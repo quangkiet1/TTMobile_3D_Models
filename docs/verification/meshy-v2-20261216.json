@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-16",
+  "phase2Accepted": false,
+  "liveMeshyGlbConfirmed": false,
+  "paidRequests": 0,
+  "python": {
+    "passed": 90,
+    "meshyCasesPassed": [
+      "test_ai_route_photo_limits[0-False]",
+      "test_ai_route_photo_limits[1-True]",
+      "test_ai_route_photo_limits[4-True]",
+      "test_ai_route_photo_limits[5-False]",
+      "test_ai_route_photo_limits[8-False]",
+      "test_paid_provider_disabled_without_key_and_opt_in[config0]",
+      "test_paid_provider_disabled_without_key_and_opt_in[config1]",
+      "test_reject_duplicate_or_invalid_content[True]",
+      "test_reject_duplicate_or_invalid_content[False]",
+      "test_ai_limits_each_file",
+      "test_order_progress_and_local_download",
+      "test_error_states_do_not_publish[steps0-MESHY_FAILED]",
+      "test_error_states_do_not_publish[steps1-MESHY_CANCELED]",
+      "test_error_states_do_not_publish[steps2-MESHY_MISSING_GLB]",
+      "test_error_states_do_not_publish[steps3-MESHY_OUTPUT_URL]",
+      "test_error_states_do_not_publish[steps4-MESHY_INVALID_GLB]",
+      "test_error_states_do_not_publish[steps5-MESHY_DOWNLOAD_INCOMPLETE]",
+      "test_error_states_do_not_publish[steps6-MESHY_AUTH]",
+      "test_error_states_do_not_publish[steps7-MESHY_CREDITS]",
+      "test_error_states_do_not_publish[steps8-MESHY_SUBMIT_UNKNOWN]",
+      "test_timeout_after_create_keeps_task_id",
+      "test_restart_never_creates_second_provider_task[True]",
+      "test_restart_never_creates_second_provider_task[False]"
+    ]
+  },
+  "flutter": {
+    "passed": 66,
+    "meshyCasesPassed": [
+      "Meshy selection caps at four and moves the front photo first",
+      "Meshy multipart uses selected order and app request identity",
+      "Meshy session restores and auto-saves the completed verified GLB"
+    ],
+    "analyze": "No issues found"
+  },
+  "apk": {
+    "bytes": 183998933,
+    "sha256": "8d281d5a39d1111bbd87db4b2a0cc3e690f7a45898dc906155b745f0cc109b08",
+    "checksPassed": 9,
+    "installedOnTecno": true
+  },
+  "nativeSelection": {
+    "fifthDisabled": true,
+    "orderedSelection": [
+      2,
+      3,
+      1,
+      4
+    ],
+    "submitted": false
+  },
+  "mockPublicControl": {
+    "mockProvider": true,
+    "isPublicControl": true,
+    "paidRequests": 0,
+    "inputFilesInOrder": [
+      "0000.jpg",
+      "0001.jpg",
+      "0002.jpg",
+      "0003.jpg"
+    ],
+    "outputBytes": 5342296,
+    "sha256": "31b5f6a1318dbe647b4a2883796358b7bbea8a90a098f95723dec07665b387b2",
+    "triangles": 99936,
+    "httpStatus": 200,
+    "matchesOriginalControl": true
+  },
+  "khronos": {
+    "numErrors": 0,
+    "numWarnings": 0,
+    "numInfos": 0,
+    "numHints": 0,
+    "messages": [],
+    "truncated": false
+  },
+  "unityPublicControl": {
+    "ready": true,
+    "sha256MatchesMockDownload": true,
+    "sha256": "31b5f6a1318dbe647b4a2883796358b7bbea8a90a098f95723dec07665b387b2",
+    "scanId": "833c4b6d-ed9e-4a94-82c2-a808caa12de4"
+  },
+  "integrity": {
+    "draftPhotosUnchanged": 9,
+    "historyFilesUnchanged": 13,
+    "originalBackendPhotosUnchanged": 8,
+    "passed": true
+  },
+  "evidenceDirectory": "local_data/test_runs/meshy_v2_20261216"
+}

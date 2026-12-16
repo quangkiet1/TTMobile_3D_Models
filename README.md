@@ -1,5 +1,9 @@
 # object_3d_scanner
 
+**Cập nhật gói 16/12/2026:** đã kiểm chứng `model_viewer_plus 1.10.0` trên TECNO, thêm `exif 3.3.0` để xem camera/tiêu cự ảnh và `share_plus 13.3.1` để xuất GLB đã xác minh. 63/63 kiểm thử Flutter đạt; APK mới đã cài và thử chức năng thật, giữ nguyên 8 ảnh cùng lịch sử. [Báo cáo công nghệ/kết quả](docs/lo-trinh-unity/danh-gia-pubdev-20261216.md) · [Cách sử dụng](docs/huong-dan-chay-va-test.md). Giai đoạn 2 với 8 ảnh vẫn FAIL.
+
+**Trọng tâm 16/12/2026: khảo sát lại Giai đoạn 2 sau khi viewer đã PASS.** `model_viewer_plus: ^1.10.0` đã có và cung cấp renderer cho WebView cục bộ; phần còn thiếu là GLB đúng vật thể. [Khảo sát 8–9 ảnh, video và các hướng ước lượng camera](docs/lo-trinh-unity/khao-sat-kha-thi-giai-doan-2-20261216.md).
+
 **Cập nhật 15/12/2026 — Giai đoạn 3 PASS độc lập trên TECNO.** Đã tích hợp Unity/IL2CPP ARM64, sửa lỗi đường dẫn và màn hình ngang, kiểm thử hai GLB đối chứng có nhãn, xoay/zoom/reset/Back/lifecycle và giữ nguyên 8 ảnh. Hồi quy: 77 Python, 55 Flutter, 6 Unity EditMode, 7 Java đều đạt. [Báo cáo](docs/lo-trinh-unity/giai-doan-3.md) · [Hướng dẫn](docs/huong-dan-chay-va-test.md) · [File test/việc cần làm](docs/kiem-thu-va-viec-can-lam.md).
 
 **Giai đoạn 2 vẫn FAIL với bộ 8 ảnh riêng.** ALIKED/LightGlue và mapper bổ sung chỉ đạt tối đa 4 camera với 3 điểm; chưa có GLB vật thể. [Bằng chứng mới](docs/lo-trinh-unity/giai-doan-2-thu-bo-sung-20261215.md). Giai đoạn 1 đã PASS; 4–7 chưa kiểm thử lại. [Workflow hiện tại](docs/kiem-thu-theo-giai-doan.md).
@@ -167,5 +171,6 @@ Nếu `flutter devices` chưa thấy Android: kiểm tra USB debugging, hộp th
 - [Chuyển Material sang package material_ui](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui)
 - [Flutter FilledButton](https://api.flutter.dev/flutter/material/FilledButton-class.html)
 - [Gỡ lỗi Flutter với VS Code](https://docs.flutter.dev/testing/debugging)
-#   T T M o b i l e _ 3 D _ M o d e l s  
+#   T T M o b i l e _ 3 D _ M o d e l s 
+ 
  

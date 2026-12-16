@@ -2,6 +2,8 @@
 
 Áp dụng từ 15/12/2026 theo yêu cầu người dùng.
 
+**Trọng tâm hiện tại (16/12): quay lại khảo sát Giai đoạn 2 sau khi Giai đoạn 3 đã PASS độc lập.** [Khảo sát khả thi](lo-trinh-unity/khao-sat-kha-thi-giai-doan-2-20261216.md); chưa có thí nghiệm dựng mới trong lượt khảo sát, trạng thái nghiệm thu Giai đoạn 2 giữ FAIL.
+
 1. Chốt tiêu chí và dữ liệu của giai đoạn trước khi chạy.
 2. Chạy các kiểm thử tương ứng, lưu log và bằng chứng.
 3. Nếu sai kết quả mong đợi: ghi **FAIL**, sửa nguyên nhân, chạy lại ca lỗi và kiểm tra hồi quy liên quan. Giữ bằng chứng lượt lỗi.

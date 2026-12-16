@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-16",
+  "stage2Accepted": false,
+  "meshyLiveVerified": false,
+  "paidRequests": 0,
+  "userEight": {
+    "status": "FAIL",
+    "registered": 0,
+    "required": 7,
+    "glb": false
+  },
+  "publicNine": {
+    "status": "PASS",
+    "registered": 9,
+    "sparsePoints": 4587,
+    "triangles": 99892,
+    "bytes": 5301204,
+    "sha256": "402a5f4259f7f7dc9e2f3edfc8a91e3be59b742d11b7f1cd51efc81da77eaabe",
+    "rendererLoaded": true,
+    "khronosErrors": 0,
+    "khronosWarnings": 0
+  },
+  "androidUsbMock": {
+    "passed": true,
+    "mockProvider": true,
+    "source": "meshy",
+    "scanId": "4de7efab-0770-4250-b993-7cc9930bbb9d",
+    "modelSha256": "402a5f4259f7f7dc9e2f3edfc8a91e3be59b742d11b7f1cd51efc81da77eaabe",
+    "modelBytes": 5301204,
+    "phases": [
+      "idle",
+      "checking",
+      "uploading",
+      "watching",
+      "ready",
+      "downloading",
+      "completed"
+    ],
+    "progressObserved": [
+      0,
+      58,
+      99,
+      100
+    ],
+    "selectedOrder": [
+      "photo_mock_03.jpg",
+      "photo_mock_01.jpg",
+      "photo_mock_04.jpg",
+      "photo_mock_02.jpg"
+    ],
+    "apiOrderMatchesDevice": true,
+    "paidRequests": 0,
+    "apkRestored": true,
+    "preservedDeviceFiles": 24,
+    "deviceFilesUnchanged": true,
+    "deviceProbe": {
+      "passed": true,
+      "mockProvider": true,
+      "source": "meshy",
+      "scanId": "4de7efab-0770-4250-b993-7cc9930bbb9d",
+      "modelSha256": "402a5f4259f7f7dc9e2f3edfc8a91e3be59b742d11b7f1cd51efc81da77eaabe",
+      "modelBytes": 5301204,
+      "phases": [
+        "idle",
+        "checking",
+        "uploading",
+        "watching",
+        "ready",
+        "downloading",
+        "completed"
+      ],
+      "progressObserved": [
+        0,
+        58,
+        99,
+        100
+      ],
+      "selectedOrder": [
+        "photo_mock_03.jpg",
+        "photo_mock_01.jpg",
+        "photo_mock_04.jpg",
+        "photo_mock_02.jpg"
+      ]
+    }
+  },
+  "pythonPassed": 100,
+  "flutterPassed": 66,
+  "evidenceDirectory": "local_data/test_runs/stage2_recheck_20261216_131850"
+}

@@ -2,7 +2,12 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/scan_history.dart';
+import '../models/scan_job.dart';
 import '../services/scan_transfer_controller.dart';
+import '../services/model_exporter.dart';
+
+import 'package:share_plus/share_plus.dart';
+
 import 'model_viewer_screen.dart';
 import '../widgets/scan_failure_help.dart';
 
@@ -59,7 +64,7 @@ class ScanHistoryScreen extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   subtitle: Text(
-                    '${historyStatusLabel(entry.status)}\n${localScanDate(entry.createdAt)}${entry.dateEstimated ? ' (ước tính)' : ''} · ${entry.source == 'video' ? '1 video · ${entry.imageCount} khung hình' : '${entry.imageCount} ảnh'}${entry.isTestData ? '\nẢnh công khai kiểm tra' : ''}',
+                    '${historyStatusLabel(entry.status)}\n${localScanDate(entry.createdAt)}${entry.dateEstimated ? ' (ước tính)' : ''} · ${entry.source == 'video' ? '1 video · ${entry.imageCount} khung hình' : '${entry.imageCount} ảnh'}${entry.source == meshySource ? '\n$aiModelLabel' : ''}${entry.isTestData ? '\nẢnh công khai kiểm tra' : ''}',
                   ),
                   isThreeLine: true,
                   trailing: const Icon(Icons.chevron_right),
@@ -96,9 +101,50 @@ class ScanHistoryDetailScreen extends StatefulWidget {
 
 class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
   bool _downloading = false;
+  bool _sharing = false;
   double? _progress;
   String? _message;
   CancelToken? _cancel;
+
+  Future<void> _export(
+    ScanHistoryEntry entry,
+    BuildContext buttonContext,
+  ) async {
+    if (_sharing || _downloading) return;
+    final box = buttonContext.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+    setState(() {
+      _sharing = true;
+      _message = null;
+    });
+    try {
+      final path = await widget.transfer.verifiedHistoryModel(entry);
+      final result = await ModelExporter().export(entry, path, origin: origin);
+      if (mounted) {
+        setState(
+          () => _message = switch (result.status) {
+            ShareResultStatus.dismissed => 'Đã đóng bảng chia sẻ.',
+            ShareResultStatus.success =>
+              'Đã chuyển tệp sang ứng dụng bạn chọn.',
+            ShareResultStatus.unavailable =>
+              'Thiết bị không báo kết quả xuất tệp.',
+          },
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _message =
+              'Không xuất được GLB. Hãy kiểm tra tệp đã tải và thử lại.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
   @override
   void dispose() {
     _cancel?.cancel();
@@ -160,6 +206,7 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(historyStatusLabel(entry.status)),
+                if (entry.source == meshySource) const Text(aiModelLabel),
                 Text(
                   'Ngày tạo: ${localScanDate(entry.createdAt)}${entry.dateEstimated ? ' (ước tính)' : ''}',
                 ),
@@ -196,7 +243,8 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
-                    onPressed: entry.modelFile == null || _downloading
+                    onPressed:
+                        entry.modelFile == null || _downloading || _sharing
                         ? null
                         : () => Navigator.push(
                             context,
@@ -210,17 +258,30 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
                     icon: const Icon(Icons.view_in_ar_outlined),
                     label: const Text('Mở mô hình 3D'),
                   ),
+                  Builder(
+                    builder: (buttonContext) => OutlinedButton.icon(
+                      onPressed:
+                          entry.modelFile == null || _downloading || _sharing
+                          ? null
+                          : () => _export(entry, buttonContext),
+                      icon: const Icon(Icons.ios_share_outlined),
+                      label: Text(_sharing ? 'Đang chuẩn bị GLB…' : 'Xuất GLB'),
+                    ),
+                  ),
                   OutlinedButton(
-                    onPressed: _downloading ? null : () => _download(entry),
+                    onPressed: _downloading || _sharing
+                        ? null
+                        : () => _download(entry),
                     child: Text(
                       entry.modelFile == null
                           ? 'Tải mô hình'
                           : 'Tải lại mô hình nếu file mất hoặc hỏng',
                     ),
                   ),
-                ] else if (entry.status == HistoryStatus.failed)
+                ] else if (entry.status == HistoryStatus.failed &&
+                    entry.source != meshySource)
                   ScanFailureHelp(errorCode: entry.errorCode)
-                else
+                else if (entry.status != HistoryStatus.failed)
                   const Padding(
                     padding: EdgeInsets.only(top: 16),
                     child: Text(

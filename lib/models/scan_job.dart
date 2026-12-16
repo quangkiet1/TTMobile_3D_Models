@@ -34,6 +34,25 @@ String newRequestId() {
 
 enum ScanStatus { queued, processing, completed, failed }
 
+const meshySource = 'meshy';
+const aiModelLabel = 'Mô hình AI ước lượng từ ảnh';
+const meshyMaxPhotos = 4;
+const meshyMaxPhotoBytes = 20000000;
+
+bool validScanImageCount(String source, int count) => switch (source) {
+  meshySource => count >= 1 && count <= meshyMaxPhotos,
+  'photos' =>
+    count >= PhotoLimits.minPhotos && count <= PhotoLimits.maxStoredPhotos,
+  'video' => count >= 0 && count <= PhotoLimits.maxStoredPhotos,
+  _ => false,
+};
+
+bool validMeshyPhotos(PhotoBatch batch) =>
+    validScanImageCount(meshySource, batch.photos.length) &&
+    batch.photos.every((photo) => photo.bytes <= meshyMaxPhotoBytes) &&
+    batch.photos.map((photo) => photo.sha256).toSet().length ==
+        batch.photos.length;
+
 class ModelResult {
   ModelResult.fromJson(Map<String, dynamic> json)
     : bytes = json['bytes'] as int,
@@ -69,6 +88,7 @@ class ServerScan {
           ? null
           : DateTime.parse(json['finishedAt'] as String).toUtc(),
       stage = json['stage'] as String?,
+      progress = json['progress'] as int?,
       errorCode = json['error'] == null
           ? null
           : (json['error'] as Map)['code'] as String?,
@@ -81,9 +101,8 @@ class ServerScan {
               Map<String, dynamic>.from(json['model'] as Map),
             ) {
     if (!validScanId(id) ||
-        !['photos', 'video'].contains(source) ||
-        imageCount < (source == 'video' ? 0 : 8) ||
-        imageCount > 150 ||
+        !validScanImageCount(source, imageCount) ||
+        (progress != null && (progress! < 0 || progress! > 100)) ||
         (source == 'video' &&
             status == ScanStatus.completed &&
             imageCount < 12) ||
@@ -98,6 +117,7 @@ class ServerScan {
   final DateTime? createdAt;
   final DateTime? finishedAt;
   final String? stage;
+  final int? progress;
   final String? error;
   final String? errorCode;
   final ModelResult? model;
@@ -111,6 +131,7 @@ class ServerScan {
     'createdAt': createdAt?.toIso8601String(),
     'finishedAt': finishedAt?.toIso8601String(),
     'stage': stage,
+    'progress': progress,
     'error': error == null ? null : {'code': errorCode, 'message': error},
     'model': model?.toJson(),
   };
@@ -123,6 +144,7 @@ class ScanRequest {
     required this.name,
     required this.batch,
     this.video,
+    this.useMeshy = false,
     this.scan,
     this.modelFile,
     DateTime? createdAt,
@@ -133,6 +155,9 @@ class ScanRequest {
   final String name;
   final PhotoBatch batch;
   final VideoInput? video;
+  final bool useMeshy;
+  String get source =>
+      useMeshy ? meshySource : (video == null ? 'photos' : 'video');
   final DateTime createdAt;
   final bool dateEstimated;
   ServerScan? scan;

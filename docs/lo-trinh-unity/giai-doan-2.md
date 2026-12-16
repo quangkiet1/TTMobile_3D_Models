@@ -1,5 +1,15 @@
 # Giai đoạn 2 — Tái tạo từ ảnh thật: chưa đạt
 
+**Bộ cốc sọc do người dùng cung cấp:** 9 PNG gốc 128 × 128. Pipeline mặc định chặn ở ngưỡng 320 px. Chẩn đoán riêng bằng SIFT và ALIKED/LightGlue vẫn không đăng ký được camera và chưa sinh GLB. [Báo cáo thử bộ cốc sọc](kiem-thu-coc-soc-20261216.md)
+
+**Lượt kiểm thử tiếp theo ngày 16/12:** bộ 8 ảnh gốc vẫn FAIL. Bộ 9 ảnh công khai dựng được GLB mới và luồng Meshy mock qua USB trên TECNO đã lưu đúng tệp. [Kết quả và bằng chứng kiểm thử](kiem-thu-giai-doan-2-luot-moi-20261216.md)
+
+**Meshy v2:** đã thêm luồng AI chọn 1–4 ảnh từ bộ tối đa 9 ảnh. Đã kiểm thử bằng mock, chưa xác nhận tạo GLB thật. [Báo cáo CMP177 và cách cấu hình backend](giai-doan-2-meshy-v2.md)
+
+**Bổ sung gói 16/12:** đã [thêm đọc EXIF camera/tiêu cự bằng exif 3.3.0 và thử trên cả 8 ảnh](danh-gia-pubdev-20261216.md). Chức năng chỉ đọc thông tin ảnh; không thay pipeline ghép camera và không đổi trạng thái FAIL.
+
+**Khảo sát lại 16/12/2026 sau Giai đoạn 3:** [phương án khả thi, giới hạn 8–9 ảnh, video và vai trò model_viewer_plus](khao-sat-kha-thi-giai-doan-2-20261216.md). Giai đoạn 2 vẫn FAIL; phép thử bổ sung lớn nhất 4 camera nhưng chỉ 3 điểm. Giai đoạn 3 đã PASS độc lập với đối chứng. Các mốc bên dưới là lịch sử.
+
 **Kiểm thử lại 15/12/2026:** đã sửa helper DLL/PATH bị Unity portable làm phình và lỗi mất EXIF tiêu cự khi resize. **75 tests Python đạt**, đối chứng COLMAP/OpenMVS 9 ảnh dựng GLB mới đạt kiểm tra cấu trúc. Bộ 8 ảnh người dùng vẫn **FAIL tại SfM**: nhóm lớn nhất 3/8 camera; mask vật thể 2048 px giữ 0 camera. [Báo cáo và bằng chứng lượt mới](kiem-thu-lai-giai-doan-2-20261215.md). Không thay thế bằng model đối chứng.
 
 ## Báo cáo tổng hợp công nghệ, cách giải quyết và kiểm thử

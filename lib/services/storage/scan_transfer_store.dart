@@ -141,6 +141,7 @@ class ScanTransferStore {
                   ? (await directory()).path
                   : File(request.batch.photos.first.path).parent.path,
               'video': request.video?.toJson(),
+              'useMeshy': request.useMeshy,
               'batch': request.batch.toJson(),
               'scan': request.scan?.toJson(),
               'modelFile': request.modelFile,
@@ -175,6 +176,7 @@ class ScanTransferStore {
       requestId: id,
       baseUrl: backendAddress(json['baseUrl'] as String),
       name: json['name'] as String,
+      useMeshy: json['useMeshy'] as bool? ?? false,
       video: json['video'] == null
           ? null
           : VideoInput.fromJson(

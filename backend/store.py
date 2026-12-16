@@ -35,12 +35,15 @@ class Store:
                 CREATE INDEX IF NOT EXISTS scans_queue ON scans(status, created_at);
                 CREATE TABLE IF NOT EXISTS worker (id INTEGER PRIMARY KEY, seen REAL NOT NULL, pid INTEGER NOT NULL);
             """)
+            db.execute("BEGIN IMMEDIATE")
             columns = {r[1] for r in db.execute("PRAGMA table_info(scans)")}
-            for column in ("request_id", "request_hash"):
+            for column in ("request_id", "request_hash", "meshy_task_id"):
                 if column not in columns:
                     db.execute(f"ALTER TABLE scans ADD COLUMN {column} TEXT")
             if "source" not in columns:
                 db.execute("ALTER TABLE scans ADD COLUMN source TEXT NOT NULL DEFAULT 'photos'")
+            if "progress" not in columns:
+                db.execute("ALTER TABLE scans ADD COLUMN progress INTEGER")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS scans_request ON scans(request_id) WHERE request_id IS NOT NULL")
 
     @contextmanager
@@ -88,9 +91,20 @@ class Store:
             row = db.execute("SELECT id FROM scans WHERE status='queued' ORDER BY created_at,id LIMIT 1").fetchone()
             if row is None:
                 return None
-            db.execute("UPDATE scans SET status='processing',started_at=?,stage='starting' WHERE id=?",
+            db.execute("UPDATE scans SET status='processing',started_at=COALESCE(started_at,?),stage='starting' WHERE id=?",
                        (utcnow(), row[0]))
         return self.get(row[0])
+
+    def meshy_progress(self, scan_id, stage, progress=None, *, task_id=None):
+        with self.connection() as db:
+            db.execute("""UPDATE scans SET stage=?,progress=?,meshy_task_id=COALESCE(?,meshy_task_id)
+                          WHERE id=? AND source='meshy' AND status='processing'""",
+                       (stage, progress, task_id, scan_id))
+
+    def requeue_meshy(self, scan_id):
+        with self.connection() as db:
+            db.execute("UPDATE scans SET status='queued' WHERE id=? AND source='meshy' AND status='processing'",
+                       (scan_id,))
 
     def progress(self, scan_id, stage, processes):
         with self.connection() as db:

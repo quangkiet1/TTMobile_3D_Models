@@ -1,5 +1,9 @@
 # Kết quả kiểm thử và việc cần làm
 
+**Cập nhật gói 16/12:** đã dùng renderer `model_viewer_plus 1.10.0`, thêm EXIF camera (`exif 3.3.0`) và xuất GLB (`share_plus 13.3.1`). 63/63 Flutter tests, analyze, 9/9 kiểm tra APK và các ca native TECNO được chọn đạt; 8 ảnh/13 file lịch sử không đổi. [Báo cáo và giới hạn phép thử](lo-trinh-unity/danh-gia-pubdev-20261216.md) · [JSON](verification/pubdev-packages-20261216.json). Chưa thử giao tệp thật cho ứng dụng nhận; chưa chạy lại toàn bộ pipeline backend/Unity trên APK mới.
+
+**Ưu tiên theo yêu cầu mới 16/12: trở lại Giai đoạn 2.** Đã [khảo sát các hướng khả thi](lo-trinh-unity/khao-sat-kha-thi-giai-doan-2-20261216.md); phần thử nghiệm tiếp theo trên 8 ảnh và đánh giá MASt3R chưa chạy. `model_viewer_plus` đã có trong project, thuộc phần hiển thị GLB.
+
 Cập nhật 15/12/2026. **Giai đoạn 1 PASS; Giai đoạn 2 FAIL; Giai đoạn 3 PASS độc lập với hai GLB đối chứng có nhãn.** Các giai đoạn 4–7 chưa chạy lại trong workflow hiện tại.
 
 [Hướng dẫn tự chạy](huong-dan-chay-va-test.md) · [Báo cáo công nghệ/cách sửa/bằng chứng](lo-trinh-unity/giai-doan-3.md) · [JSON kết quả](verification/retest-giai-doan-3-20261215.json).

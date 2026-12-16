@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:object_3d_scanner/models/photo_batch.dart';
 import 'package:object_3d_scanner/models/scan_job.dart';
+import 'package:object_3d_scanner/screens/meshy_photo_selection_screen.dart';
 import 'package:object_3d_scanner/screens/scan_transfer_screen.dart';
 import 'package:object_3d_scanner/services/api/scan_api.dart';
 import 'package:object_3d_scanner/services/scan_transfer_controller.dart';
@@ -112,6 +113,9 @@ class FakeApi extends ScanApi {
     if (failCheck) throw const ScanApiException('offline', retryable: true);
     return true;
   }
+
+  @override
+  Future<void> checkMeshy({CancelToken? cancelToken}) async {}
   @override
   Future<ServerScan?> findRequest(
     String requestId, {
@@ -124,7 +128,11 @@ class FakeApi extends ScanApi {
     CancelToken? cancelToken,
   }) async {
     posts++;
-    accepted = ServerScan.fromJson(scanJson());
+    accepted = ServerScan.fromJson({
+      ...scanJson(),
+      'source': request.source,
+      'imageCount': request.batch.photos.length,
+    });
     onProgress(10, 10);
     if (losePostResponse) {
       throw const ScanApiException('lost response', retryable: true);
@@ -190,6 +198,138 @@ void main() {
     }
     await Directory(path).delete(recursive: true);
   });
+
+  testWidgets('Meshy selection caps at four and moves the front photo first', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(500, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    PhotoBatch? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              selected = await Navigator.of(context).push<PhotoBatch>(
+                MaterialPageRoute(
+                  builder: (_) => MeshyPhotoSelectionScreen(batch: batch),
+                ),
+              );
+            },
+            child: const Text('Open selection'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open selection'));
+    await tester.pumpAndSettle();
+    for (final index in [3, 2, 1, 4]) {
+      await tester.tap(find.text('Chọn ảnh $index'));
+      await tester.pumpAndSettle();
+    }
+    final fifth = tester.widget<CheckboxListTile>(
+      find.widgetWithText(CheckboxListTile, 'Chọn ảnh 5'),
+    );
+    expect(fifth.onChanged, isNull);
+    await tester.tap(find.byTooltip('Đưa ảnh xuống').first);
+    await tester.pumpAndSettle();
+    expect(find.text('1. Ảnh 2'), findsOneWidget);
+    await tester.tap(find.text('Xác nhận thứ tự ảnh'));
+    await tester.pumpAndSettle();
+    expect(selected!.photos.map((photo) => photo.id), ['p1', 'p2', 'p0', 'p3']);
+    expect(batch.photos, hasLength(8));
+  });
+
+  test(
+    'Meshy multipart uses selected order and app request identity',
+    () async {
+      final dio = Dio();
+      final api = ScanApi('http://test.invalid', dio: dio);
+      addTearDown(api.close);
+      final ordered = batch.withPhotos([batch.photos[3], batch.photos[0]]);
+      final request = ScanRequest(
+        requestId: newRequestId(),
+        baseUrl: api.baseUrl,
+        name: 'AI mock test',
+        batch: ordered,
+        useMeshy: true,
+      );
+      var posts = 0;
+      dio.httpClientAdapter = Adapter((options, body) async {
+        posts++;
+        expect(options.uri.path, '/scans/meshy');
+        expect(options.headers['Idempotency-Key'], request.requestId);
+        final multipart = latin1.decode(body);
+        final first = multipart.indexOf('photo_unit_3.jpg');
+        expect(first, greaterThanOrEqualTo(0));
+        expect(multipart.indexOf('photo_unit_0.jpg'), greaterThan(first));
+        expect(multipart, isNot(contains('photo_unit_1.jpg')));
+        return jsonResponse({
+          ...scanJson(),
+          'source': meshySource,
+          'imageCount': 2,
+          'progress': 45,
+        }, 202);
+      });
+      expect((await api.submit(request, onProgress: (_, _) {})).progress, 45);
+      final oversized = ScanRequest(
+        requestId: newRequestId(),
+        baseUrl: api.baseUrl,
+        name: request.name,
+        batch: batch,
+        useMeshy: true,
+      );
+      await expectLater(
+        api.submit(oversized, onProgress: (_, _) {}),
+        throwsA(isA<ScanApiException>()),
+      );
+      expect(posts, 1);
+    },
+  );
+
+  test(
+    'Meshy session restores and auto-saves the completed verified GLB',
+    () async {
+      final store = ScanTransferStore(documents: root);
+      final api = FakeApi();
+      final transfer = ScanTransferController(
+        store: store,
+        apiFactory: (_) => api,
+      );
+      transfer.setForeground(false);
+      addTearDown(transfer.dispose);
+      await transfer.initialize();
+      await transfer.configure('http://test.invalid');
+      await transfer.start(
+        batch.withPhotos([batch.photos[4]]),
+        'AI mock',
+        useMeshy: true,
+      );
+      final restored = await store.load();
+      expect(restored?.source, meshySource);
+      expect(restored?.batch.photos.single.id, 'p4');
+      expect(transfer.phase, TransferPhase.watching);
+      api.accepted = ServerScan.fromJson({
+        ...scanJson(
+          status: 'completed',
+          model: fixtureMetadata(api.bytes).toJson(),
+        ),
+        'source': meshySource,
+        'imageCount': 1,
+        'progress': 100,
+      });
+      await transfer.retry();
+      expect(transfer.phase, TransferPhase.completed);
+      expect(api.posts, 1);
+      await transfer.reloadHistory();
+      final entry = transfer.historyEntries.single;
+      expect(entry.source, meshySource);
+      expect(
+        await File(await transfer.verifiedHistoryModel(entry)).readAsBytes(),
+        api.bytes,
+      );
+    },
+  );
 
   test('Successful configuration clears a pre-upload connection error but retains a failed scan', () async {
     final api = FakeApi();

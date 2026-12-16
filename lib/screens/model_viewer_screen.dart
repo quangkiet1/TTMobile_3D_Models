@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/scan_history.dart';
+import '../models/scan_job.dart';
 import '../services/scan_transfer_controller.dart';
 import '../services/unity_viewer.dart';
 import 'legacy_model_viewer_screen.dart';
@@ -83,6 +84,7 @@ class _ModelViewerScreenState extends State<ModelViewerScreen> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          if (widget.entry.source == meshySource) const Text(aiModelLabel),
           Text('Ngày tạo: ${localScanDate(widget.entry.createdAt)}'),
           if (widget.entry.isTestData)
             const Padding(
@@ -126,11 +128,9 @@ class _ModelViewerScreenState extends State<ModelViewerScreen> {
                         ),
                       ),
                     ),
-              child: const Text('Mở trình xem WebView hiện có'),
+              child: const Text('Xem 3D ngay trong ứng dụng'),
             ),
-            const Text(
-              'WebView là trình xem riêng, không tính là kiểm thử Unity.',
-            ),
+            const Text('Mở tệp GLB đã lưu để xoay, thu phóng và lật mô hình.'),
           ],
         ],
       ),

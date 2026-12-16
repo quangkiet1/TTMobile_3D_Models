@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/photo_batch.dart';
+import 'photo_camera_info_sheet.dart';
 
 String photoErrorText(Object error) {
   if (error is PhotoInputException) return error.message;
@@ -117,6 +118,13 @@ Future<void> showPhotoPreview(
       appBar: AppBar(
         leading: CloseButton(onPressed: () => Navigator.pop(context)),
         title: const Text('Xem ảnh'),
+        actions: [
+          IconButton(
+            tooltip: 'Thông tin camera',
+            onPressed: () => showPhotoCameraInfo(context, photo),
+            icon: const Icon(Icons.info_outline),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(

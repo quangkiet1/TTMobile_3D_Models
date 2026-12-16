@@ -9,6 +9,7 @@ from PIL import Image, UnidentifiedImageError
 
 from .store import QueueFull, RequestConflict
 from .filesystem import rename_new
+from .config import MESHY_MAX_FILE_BYTES, MESHY_MAX_PHOTOS
 
 
 def reject(message, status=422):
@@ -27,10 +28,14 @@ def clean_owned_folder(path, settings):
         shutil.rmtree(path)
 
 
-def accept_uploads(files, name, scan_id, settings, store, request_id=None):
-    if not settings.min_photos <= len(files) <= settings.max_photos:
-        reject(f"Cần {settings.min_photos}–{settings.max_photos} ảnh JPG/PNG khác nhau.")
-    if shutil.disk_usage(settings.data_dir).free < settings.min_free_bytes + settings.max_batch_bytes:
+def accept_uploads(files, name, scan_id, settings, store, request_id=None, *, source="photos"):
+    ai = source == "meshy"
+    minimum, maximum = (1, MESHY_MAX_PHOTOS) if ai else (settings.min_photos, settings.max_photos)
+    file_limit = min(MESHY_MAX_FILE_BYTES, settings.max_file_bytes) if ai else settings.max_file_bytes
+    batch_limit = min(maximum * file_limit, settings.max_batch_bytes) if ai else settings.max_batch_bytes
+    if not minimum <= len(files) <= maximum:
+        reject(f"Cần {minimum}–{maximum} ảnh JPG/PNG khác nhau.")
+    if shutil.disk_usage(settings.data_dir).free < settings.min_free_bytes + batch_limit:
         raise HTTPException(507, detail={"code": "LOW_DISK", "message": "Không đủ dung lượng trống để nhận bộ ảnh; cần dự phòng ít nhất 2 GiB."})
     staging = settings.data_dir / "incoming" / scan_id
     final = settings.scan_dir(scan_id)
@@ -47,8 +52,8 @@ def accept_uploads(files, name, scan_id, settings, store, request_id=None):
                 while chunk := upload.file.read(1024**2):
                     size += len(chunk)
                     total += len(chunk)
-                    if size > settings.max_file_bytes or total > settings.max_batch_bytes:
-                        reject("Mỗi ảnh tối đa 50 MiB, tổng ảnh tối đa 500 MiB.", 413)
+                    if size > file_limit or total > batch_limit:
+                        reject("Ảnh AI tối đa 20 MB mỗi tệp." if ai else "Mỗi ảnh tối đa 50 MiB, tổng ảnh tối đa 500 MiB.", 413)
                     digest.update(chunk)
                     output.write(chunk)
             if size == 0:
@@ -83,8 +88,11 @@ def accept_uploads(files, name, scan_id, settings, store, request_id=None):
         rename_new(staging, final)
         destination = final
         try:
-            fingerprint = hashlib.sha256(json.dumps([name, [p['sha256'] for p in manifest]], ensure_ascii=False).encode()).hexdigest()
-            accepted_id = store.enqueue(scan_id, name, len(manifest), request_id, fingerprint)
+            fields = [name, [p["sha256"] for p in manifest]]
+            if ai:
+                fields.insert(0, source)
+            fingerprint = hashlib.sha256(json.dumps(fields, ensure_ascii=False).encode()).hexdigest()
+            accepted_id = store.enqueue(scan_id, name, len(manifest), request_id, fingerprint, source=source)
         except QueueFull:
             raise HTTPException(503, detail={"code": "QUEUE_FULL", "message": "Hàng đợi đã đầy. Hãy chờ tác vụ trước hoàn tất rồi thử lại."}, headers={"Retry-After": "30"}) from None
         except RequestConflict:

@@ -1,5 +1,7 @@
 # Giai đoạn 3 — PASS Unity độc lập trên TECNO
 
+**Bổ sung 16/12:** [đã kiểm chứng renderer model_viewer_plus và thêm xuất GLB bằng share_plus](danh-gia-pubdev-20261216.md) trên APK mới. Unity có smoke test tải lại đối chứng B; bộ kiểm thử Unity đầy đủ dưới đây thuộc APK ngày 15/12.
+
 Ngày 15/12/2026. **PASS trong phạm vi viewer Unity với hai GLB đối chứng có nhãn** trên TECNO CM5, Android 16/API 36. Người dùng đã đồng ý kiểm thử độc lập và giữ **Giai đoạn 2 FAIL**. Bộ 8 ảnh riêng chưa có GLB; không đổi trạng thái scan thất bại thành thành công.
 
 ## Công nghệ và cách tích hợp

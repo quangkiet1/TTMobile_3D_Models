@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../models/scan_history.dart';
+import '../models/scan_job.dart';
 import '../services/local_model_server.dart';
 import '../services/scan_transfer_controller.dart';
 
@@ -192,6 +193,7 @@ class _LegacyModelViewerScreenState extends State<LegacyModelViewerScreen> {
         builder: (context, constraints) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (widget.entry.source == meshySource) const Text(aiModelLabel),
             Text(
               'Ngày tạo: ${localScanDate(widget.entry.createdAt)}${widget.entry.dateEstimated ? ' (ước tính từ dữ liệu cũ)' : ''}',
             ),

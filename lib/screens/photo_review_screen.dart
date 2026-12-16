@@ -159,9 +159,7 @@ class _PhotoReviewScreenState extends State<PhotoReviewScreen> {
                         Text(
                           photos.length > PhotoLimits.maxPhotos
                               ? 'Bộ cũ có hơn 9 ảnh và vẫn được giữ. Bỏ bớt để gửi tối đa 9 ảnh thủ công.'
-                              : session.batch.meetsMinimumCount
-                              ? '${photos.length} ảnh đã lưu trên thiết bị. Hãy kiểm tra ảnh mờ và góc còn thiếu.'
-                              : 'Cần ít nhất ${PhotoLimits.minPhotos} ảnh khác nhau; còn thiếu ${PhotoLimits.minPhotos - photos.length} ảnh.',
+                              : '${photos.length} ảnh đã lưu. Kiểm tra ảnh mờ và chọn cách dựng ở bước tiếp theo.',
                         ),
                         if (photos.length >= PhotoLimits.minPhotos)
                           const Padding(
@@ -229,14 +227,17 @@ class _PhotoReviewScreenState extends State<PhotoReviewScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   FilledButton(
-                    onPressed: session.busy || !session.batch.meetsMinimumCount
+                    onPressed:
+                        session.busy ||
+                            photos.isEmpty ||
+                            photos.length > PhotoLimits.maxPhotos
                         ? null
                         : () => Navigator.pop(context, session.batch),
                     child: const Text('Xác nhận bộ ảnh'),
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Xác nhận để cấu hình và gửi bộ ảnh lên máy chủ.',
+                    'Chọn dựng AI từ 1–4 ảnh hoặc thử COLMAP/OpenMVS với 8–9 ảnh.',
                     textAlign: TextAlign.center,
                   ),
                 ],

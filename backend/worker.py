@@ -14,6 +14,7 @@ from tools.photogrammetry.validate_glb import validate
 
 from .config import ROOT, Settings
 from .diagnostics import reconstruction_failure
+from .meshy import MeshyClient, run_meshy, submission_unknown
 from .processes import NativeJob, WorkerLock, kill_recorded, process_snapshot
 from .store import Store
 
@@ -53,20 +54,32 @@ def read_report(folder):
 
 
 class Worker:
-    def __init__(self, settings, *, command_factory=pipeline_command):
+    def __init__(self, settings, *, command_factory=pipeline_command, meshy_client_factory=MeshyClient):
         self.settings = settings
         self.store = Store(settings)
         self.stop = Event()
         self.command_factory = command_factory
+        self.meshy_client_factory = meshy_client_factory
 
     def recover(self):
         for row in self.store.interrupted():
+            if row["source"] == "meshy":
+                (self.settings.scan_dir(row["id"]) / "model.glb.tmp").unlink(missing_ok=True)
+                if row["stage"] == "meshy_submitting" and not row["meshy_task_id"]:
+                    error = submission_unknown()
+                    self.store.finish(row["id"], code=error.code, message=str(error))
+                else:
+                    self.store.requeue_meshy(row["id"])
+                continue
             kill_recorded(json.loads(row["processes"]))
             self.store.finish(row["id"], code="WORKER_INTERRUPTED",
                               message="Worker đã dừng giữa chừng. Ảnh vẫn còn trên máy chủ; hãy tạo phiên mới để thử lại.")
             logger.warning("Recovered interrupted scan id=%s as failed", row["id"])
 
     def run_job(self, row):
+        if row["source"] == "meshy":
+            run_meshy(self.settings, self.store, row, self.stop, self.meshy_client_factory)
+            return
         scan_id = row["id"]
         folder = self.settings.scan_dir(scan_id)
         started = time.monotonic()
