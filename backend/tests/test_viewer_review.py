@@ -94,3 +94,28 @@ def test_pipeline_command_uses_job_resource_snapshot(pending):
     assert command[command.index('--memory-mib')+1]=='1536'
     assert command[command.index('--min-registered-ratio')+1]=='0.8'
     assert command[command.index('--total-timeout')+1]=='7200'
+    assert '--no-guided-matching' in command
+
+
+def test_guided_matching_setting_is_snapshotted(tmp_path):
+    settings=Settings(data_dir=tmp_path,pipeline_mode='real',guided_matching=True)
+    store=Store(settings);scan_id=str(uuid4());store.enqueue(scan_id,'snapshot',34,source='video')
+    command=pipeline_command(replace(settings,guided_matching=False),store.get(scan_id))
+    assert '--guided-matching' in command and '--no-guided-matching' not in command
+
+
+def test_cpu_lightglue_timeline_profile_is_snapshotted(tmp_path):
+    settings=Settings(data_dir=tmp_path,pipeline_mode='real',feature_matcher='sift_lightglue',
+                      sfm_pairing='sequential',video_selection='quality_timeline',max_video_frames=60,video_sample_fps=6)
+    store=Store(settings);scan_id=str(uuid4());store.enqueue(scan_id,'same real video',0,source='video')
+    command=pipeline_command(replace(settings,feature_matcher='sift',sfm_pairing='exhaustive'),store.get(scan_id))
+    assert command[command.index('--feature-matcher')+1]=='sift_lightglue'
+    assert command[command.index('--matcher')+1]=='sequential'
+    config=json.loads(store.get(scan_id)['configuration'])
+    assert config['video']['video_selection']=='quality_timeline' and config['video']['max_video_frames']==60
+
+
+def test_unsupported_or_mixed_profiles_fail_early(tmp_path):
+    with pytest.raises(ValueError):Settings(feature_matcher='remote_generator')
+    with pytest.raises(ValueError):Settings(feature_matcher='sift_lightglue',guided_matching=True)
+    with pytest.raises(ValueError):Settings(video_selection='unverified_random_frames')

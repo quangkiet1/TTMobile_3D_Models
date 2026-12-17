@@ -80,6 +80,10 @@ class Settings:
     pipeline_timeout: float = 7200
     max_side: int = 1280
     threads: int = 2
+    guided_matching: bool = False
+    feature_matcher: str = "sift"
+    sfm_pairing: str = "exhaustive"
+    video_selection: str = "connected"
     reconstruction: ReconstructionLimits = field(default_factory=ReconstructionLimits)
     meshy_key: str = field(default="", repr=False)
     meshy_allow_credits: bool = False
@@ -90,6 +94,12 @@ class Settings:
         return bool(not self.video_only and self.pipeline_mode == "real" and self.meshy_key and self.meshy_allow_credits)
 
     def __post_init__(self):
+        if self.feature_matcher not in {"sift", "sift_lightglue"} or self.sfm_pairing not in {"exhaustive", "sequential"}:
+            raise ValueError("Unsupported CPU feature matcher or pairing")
+        if self.video_selection not in {"connected", "quality_timeline"}:
+            raise ValueError("Unsupported video frame selection")
+        if self.feature_matcher == "sift_lightglue" and self.guided_matching:
+            raise ValueError("LightGlue and SIFT guided matching are separate profiles")
         if self.pipeline_mode not in {"mock", "real"}:
             raise ValueError("SCAN_PIPELINE_MODE must be mock or real")
         directory = self.data_dir if self.data_dir is not None else ROOT / "local_data" / f"video_scan_{self.pipeline_mode}"
@@ -122,6 +132,10 @@ class Settings:
             pipeline_timeout=float(os.environ.get("SCAN_TIMEOUT_SECONDS", "7200")),
             max_side=int(os.environ.get("SCAN_MAX_SIDE", "1280")),
             threads=int(os.environ.get("SCAN_THREADS", "2")),
+            guided_matching=os.environ.get("SCAN_GUIDED_MATCHING", "0") == "1",
+            feature_matcher=os.environ.get("SCAN_FEATURE_MATCHER", "sift"),
+            sfm_pairing=os.environ.get("SCAN_SFM_PAIRING", "exhaustive"),
+            video_selection=os.environ.get("SCAN_VIDEO_SELECTION", "connected"),
             reconstruction=ReconstructionLimits.from_env(),
             max_video_bytes=int(os.environ.get("SCAN_MAX_VIDEO_BYTES", str(250 * 1024**2))),
             max_video_seconds=int(os.environ.get("SCAN_MAX_VIDEO_SECONDS", "60")),

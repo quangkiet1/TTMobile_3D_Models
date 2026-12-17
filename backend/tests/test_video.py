@@ -339,3 +339,76 @@ def test_env_video_limits_are_loaded_in_one_place(monkeypatch):
     monkeypatch.setenv("SCAN_MAX_VIDEO_FRAMES", "81")
     with pytest.raises(ValueError):
         Settings.from_env()
+
+
+def test_quality_timeline_defers_correspondence_to_native_sfm(monkeypatch):
+    import backend.video as video
+    frames=[{'file':str(i),'sampleTimeSeconds':i,'sharpness':20,'keypoints':100,
+             'meanBrightness':100,'clippedFraction':0} for i in range(6)]
+    monkeypatch.setattr(video,'correspondence',lambda *_:{'inliers':0,'spread':0,'motionPixels':0})
+    with pytest.raises(VideoError):video.choose(frames,6,maximum=6,minimum=4)
+    frames[0]['previousFrameMatch']={'inliers':999}
+    selected,_=video.choose_timeline(frames,6,maximum=6,minimum=4)
+    assert len(selected)==6 and [f['sampleTimeSeconds'] for f in selected]==list(range(6))
+    assert all('previousFrameMatch' not in f and 'incomingMatches' not in f for f in selected)
+
+
+def test_quality_timeline_codec_report_is_explicit_and_static_is_rejected(tmp_path,clips):
+    settings=Settings(video_selection='quality_timeline',max_side=640)
+    folder=prepare(tmp_path/'moving_timeline',clips['moving'])
+    report=extract(folder,settings=settings)
+    assert report['selectionMode']=='quality_timeline' and report['selectedCount']==40
+    assert report['cameraRegistrationVerified'] is False
+    assert 'Native SfM registration is mandatory' in report['warning']
+    static=prepare(tmp_path/'static_timeline',clips['static'])
+    with pytest.raises(VideoError) as error:extract(static,settings=settings)
+    assert error.value.code=='VIDEO_INSUFFICIENT_VIEWS' and not (static/'images').exists()
+
+
+def test_report_writer_retries_transient_windows_reader_lock(tmp_path,monkeypatch):
+    import backend.video as video
+    from pathlib import Path
+    path=tmp_path/'video_report.json';path.write_text('{"status":"processing"}')
+    replace=Path.replace;attempts=[]
+    def locked(self,target):
+        attempts.append(1)
+        if len(attempts)<3:
+            assert json.loads(path.read_text())['status']=='processing'
+            raise PermissionError('simulated Windows reader sharing lock')
+        return replace(self,target)
+    monkeypatch.setattr(Path,'replace',locked)
+    monkeypatch.setattr(video.time,'sleep',lambda _:None)
+    video.save(path,{'status':'failed','error':{'code':'VIDEO_INSUFFICIENT_VIEWS'}})
+    assert len(attempts)==3 and json.loads(path.read_text())['error']['code']=='VIDEO_INSUFFICIENT_VIEWS'
+
+
+def test_report_writer_does_not_loop_forever_or_destroy_last_report(tmp_path,monkeypatch):
+    import backend.video as video
+    from pathlib import Path
+    path=tmp_path/'video_report.json';path.write_text('{"status":"processing"}')
+    def denied(*_):raise PermissionError('permanent storage failure')
+    monkeypatch.setattr(Path,'replace',denied);monkeypatch.setattr(video.time,'sleep',lambda _:None)
+    with pytest.raises(PermissionError):video.save(path,{'status':'failed'})
+    assert json.loads(path.read_text())['status']=='processing'
+
+
+def test_worker_reports_report_storage_error_instead_of_invalid_video(tmp_path,clips,monkeypatch):
+    import subprocess
+    from pathlib import Path
+    import backend.worker as worker_module
+    settings=Settings(data_dir=tmp_path/'data',min_free_bytes=0,pipeline_mode='real')
+    with TestClient(create_app(settings)) as client:
+        scan_id=client.post('/scans/video',files={'file':('clip.mp4',clips['moving'].read_bytes(),'video/mp4')}).json()['scanId']
+        popen=subprocess.Popen
+        def storage_failure(command,**kwargs):
+            if 'backend.video' in command:
+                folder=Path(command[command.index('--folder')+1])
+                (folder/'video_report.json').write_text('{"status":"processing"}')
+                command=[sys.executable,'-c','raise SystemExit(74)']
+            return popen(command,**kwargs)
+        monkeypatch.setattr(worker_module.subprocess,'Popen',storage_failure)
+        Worker(settings).run(once=True)
+        result=client.get(f'/scans/{scan_id}').json()
+        assert result['status']=='failed' and result['error']['code']=='VIDEO_STORAGE_ERROR'
+        assert result['model'] is None and not (settings.scan_dir(scan_id)/'pipeline.log').exists()
+        assert (settings.scan_dir(scan_id)/'source.video').read_bytes()==clips['moving'].read_bytes()

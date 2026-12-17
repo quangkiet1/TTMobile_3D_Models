@@ -1,0 +1,898 @@
+{
+  "date": "2026-12-17",
+  "milestone": 4,
+  "status": "QUALITY_NOT_ACCEPTED_ANDROID_RENDERER_PASSED",
+  "milestone5_started": false,
+  "input_policy": "Only existing video; no request for a new clip",
+  "original_video_sha256": "33899cbb6d20bd81dd47c6a2a1d659c25cc3c783a2982c381ddb9e7bbbaf02c2",
+  "estimated_surface_authorization": "User explicitly chose 360 viewing and allowed labelled estimated hidden surfaces.",
+  "trials": {
+    "pinhole_01": {
+      "status": "failed",
+      "registered_images": 46,
+      "sparse_points": 1381,
+      "sparse_quality": {
+        "registered_images": 46,
+        "image_count": 60,
+        "registered_ratio": 0.7666666666666667,
+        "required_registered": 48,
+        "sparse_points": 1381,
+        "mean_reprojection_error_px": 0.8321729277904328,
+        "registration_gate_passed": false,
+        "points_gate_passed": true,
+        "reprojection_gate_passed": true,
+        "passed": false
+      }
+    },
+    "guided_01": {
+      "status": "sparse_ready",
+      "change": {
+        "guided_matching": true
+      },
+      "seconds": 105.688,
+      "sparse_quality": {
+        "registered_images": 48,
+        "image_count": 60,
+        "registered_ratio": 0.8,
+        "required_registered": 48,
+        "sparse_points": 2990,
+        "mean_reprojection_error_px": 1.1792771021940738,
+        "registration_gate_passed": true,
+        "points_gate_passed": true,
+        "reprojection_gate_passed": true,
+        "passed": true
+      }
+    },
+    "pose20_01": {
+      "status": "sparse_ready",
+      "change": {
+        "abs_pose_min_inliers": 20
+      },
+      "seconds": 18.375,
+      "sparse_quality": {
+        "registered_images": 48,
+        "image_count": 60,
+        "registered_ratio": 0.8,
+        "required_registered": 48,
+        "sparse_points": 2959,
+        "mean_reprojection_error_px": 1.1783087694262433,
+        "registration_gate_passed": true,
+        "points_gate_passed": true,
+        "reprojection_gate_passed": true,
+        "passed": true
+      }
+    },
+    "lightglue_01": {
+      "status": "sparse_ready",
+      "change": {
+        "sequential_matcher_type": "SIFT_LIGHTGLUE"
+      },
+      "seconds": 449.828,
+      "modelSha256": "e0500228472b43f92b3d36881a09b3310d3b058b56187b246cc7b9ab6429096e",
+      "sparse_quality": {
+        "registered_images": 60,
+        "image_count": 60,
+        "registered_ratio": 1.0,
+        "required_registered": 48,
+        "sparse_points": 4533,
+        "mean_reprojection_error_px": 1.2305972703365806,
+        "registration_gate_passed": true,
+        "points_gate_passed": true,
+        "reprojection_gate_passed": true,
+        "passed": true
+      }
+    },
+    "estimated_hull_01": {
+      "kind": "EXPERIMENTAL_ESTIMATED_SILHOUETTE_HULL",
+      "estimated_surface": true,
+      "user_authorized_estimation": true,
+      "observed_mesh_sha256": "15ed88e7aae4c753fe9a162b27a82c5827ccbf0bb842948891f22eba080d05b5",
+      "source_camera_count": 60,
+      "silhouette_agreement": 0.97,
+      "grid_shape": [
+        67,
+        128,
+        101
+      ],
+      "grid_spacing_unscaled": 0.048582533973996374,
+      "occupied_voxels": 12192,
+      "voxels_touching_artificial_bounds": 0,
+      "vertices": 7220,
+      "triangles": 14648,
+      "seconds": 12.0,
+      "scale": "Unknown; SfM units, not millimeters",
+      "limitations": [
+        "Entire mesh is estimated from silhouettes; concavities and unseen detail are unknown.",
+        "Input-specific assisted masks; not an automatic production reconstruction profile.",
+        "Neutral preview color is not recovered texture. No claim of print readiness or geometric accuracy."
+      ]
+    },
+    "estimated_hull_02": {
+      "kind": "EXPERIMENTAL_ESTIMATED_SILHOUETTE_HULL",
+      "estimated_surface": true,
+      "user_authorized_estimation": true,
+      "observed_mesh_sha256": "15ed88e7aae4c753fe9a162b27a82c5827ccbf0bb842948891f22eba080d05b5",
+      "source_camera_count": 60,
+      "silhouette_agreement": 0.97,
+      "grid_shape": [
+        67,
+        128,
+        101
+      ],
+      "grid_spacing_unscaled": 0.048582533973996374,
+      "occupied_voxels": 12192,
+      "voxels_touching_artificial_bounds": 0,
+      "vertices": 20284,
+      "triangles": 40560,
+      "seconds": 11.672,
+      "scale": "Unknown; SfM units, not millimeters",
+      "limitations": [
+        "Entire mesh is estimated from silhouettes; concavities and unseen detail are unknown.",
+        "Input-specific assisted masks; not an automatic production reconstruction profile.",
+        "Neutral preview color is not recovered texture. No claim of print readiness or geometric accuracy."
+      ]
+    },
+    "estimated_hull_03": {
+      "kind": "EXPERIMENTAL_ESTIMATED_SILHOUETTE_HULL",
+      "estimated_surface": true,
+      "user_authorized_estimation": true,
+      "observed_mesh_sha256": "15ed88e7aae4c753fe9a162b27a82c5827ccbf0bb842948891f22eba080d05b5",
+      "source_camera_count": 60,
+      "silhouette_agreement": 0.9,
+      "grid_shape": [
+        67,
+        128,
+        101
+      ],
+      "grid_spacing_unscaled": 0.048582533973996374,
+      "occupied_voxels": 61377,
+      "voxels_touching_artificial_bounds": 0,
+      "vertices": 45244,
+      "triangles": 90488,
+      "seconds": 13.203,
+      "scale": "Unknown; SfM units, not millimeters",
+      "limitations": [
+        "Entire mesh is estimated from silhouettes; concavities and unseen detail are unknown.",
+        "Input-specific assisted masks; not an automatic production reconstruction profile.",
+        "Neutral preview color is not recovered texture. No claim of print readiness or geometric accuracy."
+      ]
+    },
+    "estimated_hull_04": {
+      "kind": "EXPERIMENTAL_ESTIMATED_SILHOUETTE_HULL",
+      "estimated_surface": true,
+      "user_authorized_estimation": true,
+      "observed_mesh_sha256": "15ed88e7aae4c753fe9a162b27a82c5827ccbf0bb842948891f22eba080d05b5",
+      "source_camera_count": 60,
+      "silhouette_agreement": 0.9,
+      "taubin_smoothing_iterations": 50,
+      "grid_shape": [
+        67,
+        128,
+        101
+      ],
+      "grid_spacing_unscaled": 0.048582533973996374,
+      "occupied_voxels": 61377,
+      "voxels_touching_artificial_bounds": 0,
+      "vertices": 45244,
+      "triangles": 90488,
+      "seconds": 13.406,
+      "scale": "Unknown; SfM units, not millimeters",
+      "limitations": [
+        "Entire mesh is estimated from silhouettes; concavities and unseen detail are unknown.",
+        "Input-specific assisted masks; not an automatic production reconstruction profile.",
+        "Neutral preview color is not recovered texture. No claim of print readiness or geometric accuracy."
+      ]
+    },
+    "estimated_textured_01": {
+      "status": "awaiting_visual_review",
+      "estimated_surface": true,
+      "validation": {
+        "file": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\scan_pipeline_m4_refine_01\\estimated_textured_01\\model.glb",
+        "bytes": 2031644,
+        "sha256": "af6a504470e5d972114b2d5aae426bdb9e904e81a3e501b04e4717abe0d3c106",
+        "vertices": 32265,
+        "triangles": 40560,
+        "textured_primitives": 1,
+        "embedded_textures": {
+          "0": {
+            "dimensions": [
+              2048,
+              2048
+            ],
+            "format": "PNG"
+          }
+        },
+        "mesh_local_bounds": [
+          [
+            0.34942615032196045,
+            -0.6404780149459839,
+            1.988607406616211
+          ],
+          [
+            1.7269611358642578,
+            2.6298325061798096,
+            4.490489959716797
+          ]
+        ],
+        "note": "Structural check only; visual quality and coverage require inspection."
+      },
+      "surface_quality": {
+        "sha256": "af6a504470e5d972114b2d5aae426bdb9e904e81a3e501b04e4717abe0d3c106",
+        "triangles": 40560,
+        "welded_vertices": 20284,
+        "weld_tolerance_relative_to_diagonal": 1e-07,
+        "degenerate_faces_after_weld": 0,
+        "unique_edges": 60840,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "boundary_edge_fraction": 0.0,
+        "boundary_components": [],
+        "largest_boundary_span_fraction": 0,
+        "topologically_closed": true,
+        "note": "Read-only mesh-local topology audit, welds UV seams. Closure is not proof of shape accuracy or observed surface coverage."
+      },
+      "steps": [
+        {
+          "name": "01_texture_estimate",
+          "log": "01_texture_estimate.log",
+          "seconds": 14.094,
+          "exit_code": 0,
+          "sampled_peak_tree_rss_MiB": 241.45,
+          "sampled_cpu_seconds": 23.781,
+          "sampling_interval_seconds": 0.25,
+          "native_logs": [
+            "TextureMesh-26121711163900937D.log"
+          ]
+        }
+      ],
+      "khronos": {
+        "uri": "model.glb",
+        "mimeType": "model/gltf-binary",
+        "validatorVersion": "2.0.0-dev.3.10",
+        "validatedAt": "2026-12-17T04:17:20.770Z",
+        "issues": {
+          "numErrors": 0,
+          "numWarnings": 0,
+          "numInfos": 0,
+          "numHints": 0,
+          "messages": [],
+          "truncated": false
+        },
+        "info": {
+          "version": "2.0",
+          "generator": "OpenMVS",
+          "extensionsUsed": [
+            "KHR_materials_unlit"
+          ],
+          "resources": [
+            {
+              "pointer": "/buffers/0",
+              "mimeType": "application/gltf-buffer",
+              "storage": "glb",
+              "byteLength": 2029612
+            },
+            {
+              "pointer": "/images/0",
+              "mimeType": "image/png",
+              "storage": "buffer-view",
+              "image": {
+                "width": 2048,
+                "height": 2048,
+                "format": "rgb",
+                "primaries": "srgb",
+                "transfer": "srgb",
+                "bits": 8
+              }
+            }
+          ],
+          "animationCount": 0,
+          "materialCount": 1,
+          "hasMorphTargets": false,
+          "hasSkins": false,
+          "hasTextures": true,
+          "hasDefaultScene": true,
+          "drawCallCount": 1,
+          "totalVertexCount": 32265,
+          "totalTriangleCount": 40560,
+          "maxUVs": 1,
+          "maxInfluences": 0,
+          "maxAttributes": 2
+        }
+      }
+    },
+    "estimated_textured_02": {
+      "status": "awaiting_visual_review",
+      "estimated_surface": true,
+      "validation": {
+        "file": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\scan_pipeline_m4_refine_01\\estimated_textured_02\\model.glb",
+        "bytes": 4843948,
+        "sha256": "2cfe214ac89c790ab8a5cd5594bc753cda2e1cd151ca99e573b83c6216b51e45",
+        "vertices": 77401,
+        "triangles": 90488,
+        "textured_primitives": 1,
+        "embedded_textures": {
+          "0": {
+            "dimensions": [
+              2048,
+              2048
+            ],
+            "format": "PNG"
+          }
+        },
+        "mesh_local_bounds": [
+          [
+            0.20165778696537018,
+            -1.9951270818710327,
+            1.820133924484253
+          ],
+          [
+            2.1016592979431152,
+            2.6996538639068604,
+            4.664095878601074
+          ]
+        ],
+        "note": "Structural check only; visual quality and coverage require inspection."
+      },
+      "surface_quality": {
+        "sha256": "2cfe214ac89c790ab8a5cd5594bc753cda2e1cd151ca99e573b83c6216b51e45",
+        "triangles": 90488,
+        "welded_vertices": 45244,
+        "weld_tolerance_relative_to_diagonal": 1e-07,
+        "degenerate_faces_after_weld": 0,
+        "unique_edges": 135732,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "boundary_edge_fraction": 0.0,
+        "boundary_components": [],
+        "largest_boundary_span_fraction": 0,
+        "topologically_closed": true,
+        "note": "Read-only mesh-local topology audit, welds UV seams. Closure is not proof of shape accuracy or observed surface coverage."
+      },
+      "steps": [
+        {
+          "name": "01_texture_estimate",
+          "log": "01_texture_estimate.log",
+          "seconds": 27.156,
+          "exit_code": 0,
+          "sampled_peak_tree_rss_MiB": 308.98,
+          "sampled_cpu_seconds": 47.766,
+          "sampling_interval_seconds": 0.25,
+          "native_logs": [
+            "TextureMesh-261217111942002C05.log"
+          ]
+        }
+      ],
+      "khronos": {
+        "uri": "model.glb",
+        "mimeType": "model/gltf-binary",
+        "validatorVersion": "2.0.0-dev.3.10",
+        "validatedAt": "2026-12-17T04:20:36.338Z",
+        "issues": {
+          "numErrors": 0,
+          "numWarnings": 0,
+          "numInfos": 0,
+          "numHints": 0,
+          "messages": [],
+          "truncated": false
+        },
+        "info": {
+          "version": "2.0",
+          "generator": "OpenMVS",
+          "extensionsUsed": [
+            "KHR_materials_unlit"
+          ],
+          "resources": [
+            {
+              "pointer": "/buffers/0",
+              "mimeType": "application/gltf-buffer",
+              "storage": "glb",
+              "byteLength": 4841836
+            },
+            {
+              "pointer": "/images/0",
+              "mimeType": "image/png",
+              "storage": "buffer-view",
+              "image": {
+                "width": 2048,
+                "height": 2048,
+                "format": "rgb",
+                "primaries": "srgb",
+                "transfer": "srgb",
+                "bits": 8
+              }
+            }
+          ],
+          "animationCount": 0,
+          "materialCount": 1,
+          "hasMorphTargets": false,
+          "hasSkins": false,
+          "hasTextures": true,
+          "hasDefaultScene": true,
+          "drawCallCount": 1,
+          "totalVertexCount": 77401,
+          "totalTriangleCount": 90488,
+          "maxUVs": 1,
+          "maxInfluences": 0,
+          "maxAttributes": 2
+        }
+      }
+    },
+    "estimated_textured_03": {
+      "status": "awaiting_visual_review",
+      "estimated_surface": true,
+      "validation": {
+        "file": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\scan_pipeline_m4_refine_01\\estimated_textured_03\\model.glb",
+        "bytes": 4815032,
+        "sha256": "994579d8f6d37a6708ca3e0ef2b68c151ebccd5e88223fcfc709d725fb397a41",
+        "vertices": 77673,
+        "triangles": 90488,
+        "textured_primitives": 1,
+        "embedded_textures": {
+          "0": {
+            "dimensions": [
+              2048,
+              2048
+            ],
+            "format": "PNG"
+          }
+        },
+        "mesh_local_bounds": [
+          [
+            0.20053333044052124,
+            -1.9954471588134766,
+            1.82915198802948
+          ],
+          [
+            2.102318048477173,
+            2.6924312114715576,
+            4.663455009460449
+          ]
+        ],
+        "note": "Structural check only; visual quality and coverage require inspection."
+      },
+      "surface_quality": {
+        "sha256": "994579d8f6d37a6708ca3e0ef2b68c151ebccd5e88223fcfc709d725fb397a41",
+        "triangles": 90488,
+        "welded_vertices": 45244,
+        "weld_tolerance_relative_to_diagonal": 1e-07,
+        "degenerate_faces_after_weld": 0,
+        "unique_edges": 135732,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "boundary_edge_fraction": 0.0,
+        "boundary_components": [],
+        "largest_boundary_span_fraction": 0,
+        "topologically_closed": true,
+        "note": "Read-only mesh-local topology audit, welds UV seams. Closure is not proof of shape accuracy or observed surface coverage."
+      },
+      "steps": [
+        {
+          "name": "01_texture_estimate",
+          "log": "01_texture_estimate.log",
+          "seconds": 25.172,
+          "exit_code": 0,
+          "sampled_peak_tree_rss_MiB": 320.52,
+          "sampled_cpu_seconds": 43.844,
+          "sampling_interval_seconds": 0.25,
+          "native_logs": [
+            "TextureMesh-261217112229004F65.log"
+          ]
+        }
+      ],
+      "khronos": {
+        "uri": "model.glb",
+        "mimeType": "model/gltf-binary",
+        "validatorVersion": "2.0.0-dev.3.10",
+        "validatedAt": "2026-12-17T04:24:15.202Z",
+        "issues": {
+          "numErrors": 0,
+          "numWarnings": 0,
+          "numInfos": 0,
+          "numHints": 0,
+          "messages": [],
+          "truncated": false
+        },
+        "info": {
+          "version": "2.0",
+          "generator": "OpenMVS",
+          "extensionsUsed": [
+            "KHR_materials_unlit"
+          ],
+          "resources": [
+            {
+              "pointer": "/buffers/0",
+              "mimeType": "application/gltf-buffer",
+              "storage": "glb",
+              "byteLength": 4812924
+            },
+            {
+              "pointer": "/images/0",
+              "mimeType": "image/png",
+              "storage": "buffer-view",
+              "image": {
+                "width": 2048,
+                "height": 2048,
+                "format": "rgb",
+                "primaries": "srgb",
+                "transfer": "srgb",
+                "bits": 8
+              }
+            }
+          ],
+          "animationCount": 0,
+          "materialCount": 1,
+          "hasMorphTargets": false,
+          "hasSkins": false,
+          "hasTextures": true,
+          "hasDefaultScene": true,
+          "drawCallCount": 1,
+          "totalVertexCount": 77673,
+          "totalTriangleCount": 90488,
+          "maxUVs": 1,
+          "maxInfluences": 0,
+          "maxAttributes": 2
+        }
+      }
+    },
+    "estimated_bottle_body_01": {
+      "kind": "EXPERIMENTAL_ESTIMATED_BOTTLE_BODY",
+      "estimated_surface": true,
+      "user_authorized_estimation": true,
+      "observed_mesh_sha256": "15ed88e7aae4c753fe9a162b27a82c5827ccbf0bb842948891f22eba080d05b5",
+      "source_camera_count": 60,
+      "silhouette_agreement": 0.9,
+      "taubin_smoothing_iterations": 50,
+      "grid_shape": [
+        67,
+        128,
+        101
+      ],
+      "grid_spacing_unscaled": 0.048582533973996374,
+      "occupied_voxels": 61377,
+      "voxels_touching_artificial_bounds": 0,
+      "vertices": 45244,
+      "triangles": 90488,
+      "seconds": 13.406,
+      "scale": "Unknown; SfM units, not millimeters",
+      "limitations": [
+        "Entire mesh is estimated from silhouettes; concavities and unseen detail are unknown.",
+        "Input-specific assisted masks; not an automatic production reconstruction profile.",
+        "Neutral preview color is not recovered texture. No claim of print readiness or geometric accuracy."
+      ],
+      "body_symmetry_prior": {
+        "assumption": "Nearly circular constant-radius lower bottle body; not measured hidden shape",
+        "body_axis_world": [
+          -0.14075401850362182,
+          -0.9077726073001067,
+          -0.39514199942634365
+        ],
+        "fitted_radius_sfm_units": 0.693983531919711,
+        "height_sfm_units": 5.024377822923899,
+        "cross_sections": 32,
+        "body_cross_section_radius_min_median_max": [
+          0.6525735278279085,
+          0.693983531919711,
+          0.7399752860220765
+        ],
+        "fully_regularized_height_fraction": [
+          0.1,
+          0.6
+        ],
+        "unchanged_upper_height_fraction": [
+          0.76,
+          1
+        ],
+        "max_vertex_displacement": 0.26435275369397654,
+        "mean_vertex_displacement": 0.029778101389600586,
+        "scale": "Unknown; not millimeters",
+        "new_vertices_created": false
+      },
+      "source_hull": "local_data\\test_runs\\scan_pipeline_m4_refine_01\\estimated_hull_04",
+      "status": "awaiting_visual_review"
+    },
+    "estimated_bottle_textured_01": {
+      "kind": "TEXTURED_ESTIMATED_SILHOUETTE_HULL",
+      "estimated_surface": true,
+      "status": "awaiting_visual_review",
+      "scene_sha256": "a5fddac0998382eb90caa54985ff62be6093fb8e18eb4f0c951ed3d6eb39d791",
+      "mesh_sha256": "a7097d689fd8bd2f78a9041847c1d0e518633b373ad885b738598b8e9a193a99",
+      "packing": {
+        "embedded_sidecars": 1,
+        "merged_geometry_buffers": 1,
+        "output_bytes": 4584124
+      },
+      "orientation": {
+        "cameraCount": 60,
+        "meanImageUpConsistency": 0.9808596443450637,
+        "rotation_xyzw": [
+          0.892055969605643,
+          0.0,
+          -0.4449838560632268,
+          0.07890193238468629
+        ],
+        "geometryAndTexturesUnchanged": true,
+        "method": "align mean COLMAP camera image-up to glTF +Y",
+        "limitation": "Image-up heuristic, not IMU gravity, full coverage or metric calibration"
+      },
+      "validation": {
+        "file": "C:\\Users\\new pc\\object_3d_scanner\\local_data\\test_runs\\scan_pipeline_m4_refine_01\\estimated_bottle_textured_01\\model.glb",
+        "bytes": 4584520,
+        "sha256": "6f79572a494df8f0079a19f3b02d22097a1b2f8a38bfab3b7dfc365c1ab7a26a",
+        "vertices": 72306,
+        "triangles": 90488,
+        "textured_primitives": 1,
+        "embedded_textures": {
+          "0": {
+            "dimensions": [
+              2048,
+              2048
+            ],
+            "format": "PNG"
+          }
+        },
+        "mesh_local_bounds": [
+          [
+            0.20053333044052124,
+            -1.9954471588134766,
+            1.82915198802948
+          ],
+          [
+            2.1117467880249023,
+            2.6924192905426025,
+            4.756019592285156
+          ]
+        ],
+        "note": "Structural check only; visual quality and coverage require inspection."
+      },
+      "surface_quality": {
+        "sha256": "6f79572a494df8f0079a19f3b02d22097a1b2f8a38bfab3b7dfc365c1ab7a26a",
+        "triangles": 90488,
+        "welded_vertices": 45244,
+        "weld_tolerance_relative_to_diagonal": 1e-07,
+        "degenerate_faces_after_weld": 0,
+        "unique_edges": 135732,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0,
+        "boundary_edge_fraction": 0.0,
+        "boundary_components": [],
+        "largest_boundary_span_fraction": 0,
+        "topologically_closed": true,
+        "note": "Read-only mesh-local topology audit, welds UV seams. Closure is not proof of shape accuracy or observed surface coverage."
+      },
+      "native_steps": [
+        {
+          "name": "01_texture_estimate",
+          "log": "01_texture_estimate.log",
+          "seconds": 45.344,
+          "exit_code": 0,
+          "sampled_peak_tree_rss_MiB": 329.91,
+          "sampled_cpu_seconds": 80.609,
+          "sampling_interval_seconds": 0.25,
+          "native_logs": [
+            "TextureMesh-261217113137005281.log"
+          ]
+        }
+      ]
+    }
+  },
+  "tests": {
+    "total_passed": 179,
+    "failures": 0,
+    "seconds": 143.35,
+    "junit": "local_data/test_runs/scan_pipeline_m4_refine_01/pytest_completion.xml",
+    "geometry_recheck_passed": 10
+  },
+  "actual_phone_new_candidate_review": true,
+  "apk_changed": false,
+  "app_video_runtime": "M2 MOCK unchanged; native diagnostic outputs imported separately",
+  "backend_estimation_fallback": false,
+  "limitations": [
+    "Camera optical-axis span is diagnostic, not proof of measured object surface coverage.",
+    "ROIs are manually assisted and input-specific; silhouette completion is standalone, not an automatic worker path.",
+    "All silhouette-hull geometry is estimated, not only its unseen backside. Texture is projected from real source images; uncovered regions have explicit neutral blue-gray color.",
+    "No metric scale, print-readiness or accurate hidden shape claim.",
+    "Closed topology and validator/renderer success do not imply acceptable shape/texture."
+  ],
+  "camera_heading": {
+    "registeredCameras": 60,
+    "headingSpanDegrees": 177.60437525160637,
+    "meanImageUpConsistency": 0.9808596443450637,
+    "note": "Diagnostic optical-axis coverage, not a guarantee of full object surface coverage."
+  },
+  "selected_candidate": "local_data/test_runs/scan_pipeline_m4_refine_01/estimated_bottle_textured_01/model.glb",
+  "phone_download_candidate": "/sdcard/Download/UOC_LUONG_M4_Than_tron_05.glb",
+  "phone_pre_test_backup": {
+    "bytes": 350175744,
+    "files": 95
+  },
+  "phone_viewer_controls": {
+    "import_identity": "imported_identity.json",
+    "initial": {
+      "type": "camera",
+      "theta": 0,
+      "phi": 1.3089969389957472,
+      "radius": 10.36542692237312,
+      "orientation": "0deg 0deg 0deg"
+    },
+    "rotations": [
+      {
+        "nominal_rotation_degrees": 90,
+        "camera": {
+          "type": "camera",
+          "theta": -1.570796,
+          "phi": 1.3089969389957472,
+          "radius": 10.36542692237312,
+          "orientation": "0deg 0deg 0deg"
+        }
+      },
+      {
+        "nominal_rotation_degrees": 180,
+        "camera": {
+          "type": "camera",
+          "theta": -3.1415919999999997,
+          "phi": 1.3089969389957472,
+          "radius": 10.36542692237312,
+          "orientation": "0deg 0deg 0deg"
+        }
+      },
+      {
+        "nominal_rotation_degrees": 270,
+        "camera": {
+          "type": "camera",
+          "theta": -4.712388,
+          "phi": 1.3089969389957472,
+          "radius": 10.36542692237312,
+          "orientation": "0deg 0deg 0deg"
+        }
+      },
+      {
+        "nominal_rotation_degrees": 360,
+        "camera": {
+          "type": "camera",
+          "theta": -6.283184000000001,
+          "phi": 1.3089969389957472,
+          "radius": 10.36542692237312,
+          "orientation": "0deg 0deg 0deg"
+        }
+      }
+    ],
+    "zoom": {
+      "type": "camera",
+      "theta": -6.283184000000001,
+      "phi": 1.3089969389957472,
+      "radius": 8.292341537898496,
+      "orientation": "0deg 0deg 0deg"
+    },
+    "zoom_out": {
+      "type": "camera",
+      "theta": -6.283184000000001,
+      "phi": 1.3089969389957472,
+      "radius": 10.36542692237312,
+      "orientation": "0deg 0deg 0deg"
+    },
+    "reset": {
+      "type": "camera",
+      "theta": 0,
+      "phi": 1.3089969389957472,
+      "radius": 10.36542692237312,
+      "orientation": "0deg 0deg 0deg"
+    },
+    "full_turn_angle_errors_radians": [
+      3.2679489647691184e-07,
+      6.535897933979129e-07,
+      9.803846898748247e-07,
+      1.307179585019469e-06
+    ],
+    "rotation_passed": true,
+    "zoom_passed": true,
+    "zoom_out_passed": true,
+    "reset_passed": true,
+    "visual_quality_accepted": false
+  },
+  "phone_integrity": {
+    "before_files": 95,
+    "unchanged_files": 94,
+    "changed_files": [
+      "shared_prefs/AwOriginVisitLoggerPrefs.xml"
+    ],
+    "missing_files": [],
+    "changed_file_explanation": "Android WebView origin-visit runtime preferences; user library/photo/video data unchanged."
+  },
+  "additional_shape_prior_tests": {
+    "passed": 3,
+    "seconds": 0.51
+  },
+  "body_prior_phone_identity": {
+    "model": {
+      "id": "1ea104c381f630b93cfea7fa569fcc54",
+      "name": "UOC_LUONG_M4_Than_tron_05",
+      "bytes": 4584520,
+      "sha256": "6f79572a494df8f0079a19f3b02d22097a1b2f8a38bfab3b7dfc365c1ab7a26a",
+      "createdAt": "2026-12-17T04:34:47.134146Z",
+      "mock": false,
+      "sourceJobId": null
+    },
+    "verified_sha256": "6f79572a494df8f0079a19f3b02d22097a1b2f8a38bfab3b7dfc365c1ab7a26a",
+    "renderer_ready_observed": true,
+    "visual_quality_accepted": false
+  },
+  "phone_integrity_final": {
+    "before_files": 95,
+    "unchanged_files": 94,
+    "changed_files": [
+      "shared_prefs/AwOriginVisitLoggerPrefs.xml"
+    ],
+    "missing_files": []
+  },
+  "final_prior_cleanup_tests": {
+    "passed": 6,
+    "seconds": 0.67
+  },
+  "body_prior_pc_renderer": {
+    "loaded": true,
+    "renderer": "Chrome headless / model-viewer 4.4.0",
+    "url": "http://127.0.0.1:8788/preview.html",
+    "screenshots": [
+      "front.png",
+      "side.png",
+      "back.png"
+    ]
+  },
+  "body_prior_khronos": {
+    "uri": "model.glb",
+    "mimeType": "model/gltf-binary",
+    "validatorVersion": "2.0.0-dev.3.10",
+    "validatedAt": "2026-12-17T04:32:56.436Z",
+    "issues": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 0,
+      "numHints": 0,
+      "messages": [],
+      "truncated": false
+    },
+    "info": {
+      "version": "2.0",
+      "generator": "OpenMVS",
+      "extensionsUsed": [
+        "KHR_materials_unlit"
+      ],
+      "resources": [
+        {
+          "pointer": "/buffers/0",
+          "mimeType": "application/gltf-buffer",
+          "storage": "glb",
+          "byteLength": 4582412
+        },
+        {
+          "pointer": "/images/0",
+          "mimeType": "image/png",
+          "storage": "buffer-view",
+          "image": {
+            "width": 2048,
+            "height": 2048,
+            "format": "rgb",
+            "primaries": "srgb",
+            "transfer": "srgb",
+            "bits": 8
+          }
+        }
+      ],
+      "animationCount": 0,
+      "materialCount": 1,
+      "hasMorphTargets": false,
+      "hasSkins": false,
+      "hasTextures": true,
+      "hasDefaultScene": true,
+      "drawCallCount": 1,
+      "totalVertexCount": 72306,
+      "totalTriangleCount": 90488,
+      "maxUVs": 1,
+      "maxInfluences": 0,
+      "maxAttributes": 2
+    }
+  },
+  "phone_control_scope": "Full controls on candidate 04; candidate 05 independently imported, SHA verified and renderer ready observed.",
+  "original_video_sha256_final": "33899cbb6d20bd81dd47c6a2a1d659c25cc3c783a2982c381ddb9e7bbbaf02c2",
+  "original_video_unchanged": true
+}

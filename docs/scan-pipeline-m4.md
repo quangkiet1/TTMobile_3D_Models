@@ -1,6 +1,6 @@
 # Mốc 4 — Dựng GLB thật trên CPU; chưa đạt chất lượng vật thể
 
-Ngày **17/12/2026**, nhánh `feature/scan-pipeline`. **Mốc 3 đã kiểm thử lại PASS trước khi bắt đầu Mốc 4.** Đã dựng GLB thật từ video người dùng, xác thực và mở trên TECNO. Tuy nhiên, mô hình mới là phần vỏ/mặt trước của bình, thiếu mặt sau/đỉnh/đáy và còn biến dạng. **Chưa nghiệm thu trọn vẹn Mốc 4; chưa chuyển Mốc 5.** Không thay kết quả thật bằng GLB mẫu.
+Ngày **17/12/2026**, nhánh `feature/scan-pipeline`. **Mốc 3 đã kiểm thử lại PASS trước khi bắt đầu Mốc 4.** Đây là báo cáo baseline: GLB thật đã mở trên TECNO nhưng còn là vỏ hở. Lượt tiếp tục đã ghép **60/60 camera** và thử riêng bề mặt ước lượng theo sự cho phép của người dùng; xem [báo cáo tiếp tục Mốc 4](scan-pipeline-m4-refinement.md). **Chưa nghiệm thu chất lượng Mốc 4; chưa chuyển Mốc 5.** Không thay kết quả thật bằng GLB mẫu.
 
 ## Phần đã triển khai
 
@@ -97,4 +97,4 @@ Báo cáo có cấu trúc: [scan-pipeline-m4.json](verification/scan-pipeline-m4
 
 Không build/analyze Flutter lại trong mốc này vì không đổi mã Flutter/Java/dependency. Native tools, endpoint review và Android import đã được kiểm tra như mô tả, không suy diễn thành kiểm thử UI real end-to-end. Đây là **checkpoint Mốc 4 chưa đạt chất lượng**, không phải commit tuyên bố nghiệm thu xong mốc.
 
-Việc tiếp theo của **Mốc 4** là cải thiện/kiểm chứng độ phủ và hình dạng bằng dữ liệu có đủ góc; có thể tiếp tục khảo sát camera calibration/matching, nhưng không dựng giả bề mặt chưa thấy. Khi thu thêm dữ liệu, vẫn chỉ một video: vật đứng yên, đi chậm đủ 360°, giữ khoảng cách/lấy nét ổn định, ưu tiên vật nhám có chi tiết. Không yêu cầu người dùng chụp 50–70 ảnh. Chỉ khi nghiệm thu hình dạng và mở tệp thật đạt mới chuyển sang bàn giao end-to-end Mốc 5.
+Theo chỉ đạo sau báo cáo baseline, tiếp tục **chỉ video hiện có** và cho phép thử bề mặt ước lượng có nhãn để xoay xem quanh vật. Các bản quan sát/ước lượng giữ riêng và ghi provenance, không trình bày phần khuất là bề mặt đo được. Chi tiết, kết quả mới và giới hạn nằm trong [báo cáo tiếp tục Mốc 4](scan-pipeline-m4-refinement.md). Chỉ khi nghiệm thu Mốc 4 mới chuyển sang Mốc 5.

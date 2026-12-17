@@ -29,7 +29,16 @@ class VideoError(ValueError):
 def save(path, value):
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
-    temporary.replace(path)
+    # Windows readers/antivirus may briefly hold the destination without delete
+    # sharing. Keep the previous complete report and retry a bounded interval.
+    for attempt in range(10):
+        try:
+            temporary.replace(path)
+            return
+        except PermissionError:
+            if attempt==9:
+                raise
+            time.sleep(min(.01 * 2**attempt,.2))
 
 
 def describe(frame, sift, quality=VideoQuality()):
@@ -69,18 +78,15 @@ def correspondence(first, second):
     return {"inliers": int(keep.sum()), "motionPixels": round(motion, 3), "spread": round(spread, 4)}
 
 
-def choose(candidates, duration, maximum=40, minimum=30, *, check=lambda: None, quality=VideoQuality()):
-    """Find a connected temporal path instead of getting stuck on one greedy choice.
-
-    At most one frame per time bin. Edges are bounded to three seconds, so this
-    remains small (<=360 candidates). Homography only measures 2D correspondence.
-    """
+def quality_candidates(candidates, duration, maximum, quality):
     if not candidates:
         raise VideoError("VIDEO_NO_FRAMES", "Video không có khung hình đọc được.")
     threshold = max(quality.sharpness_floor, float(np.percentile(
         [p["sharpness"] for p in candidates], quality.sharpness_percentile)) * quality.sharpness_fraction)
     good = []
     for p in candidates:
+        for key in ("previousFrameMatch", "bestPreviousMatch", "incomingMatches", "duplicateOf"):
+            p.pop(key, None)
         p.update(selected=False, reason="not_in_selected_path")
         reasons = []
         if p["sharpness"] < threshold:
@@ -103,6 +109,40 @@ def choose(candidates, duration, maximum=40, minimum=30, *, check=lambda: None, 
                 p.update(reason="near_duplicate_frame", duplicateOf=duplicate["file"])
             else:
                 good.append(p)
+    return good, threshold
+
+
+def choose_timeline(candidates, duration, maximum=60, minimum=30, *, check=lambda: None, quality=VideoQuality()):
+    """Keep quality views throughout the clip; native SfM must verify overlap.
+
+    This opt-in profile avoids discarding a whole segment solely because the
+    cheap SIFT homography chain could not bridge it. It makes no pose claim.
+    """
+    good, threshold=quality_candidates(candidates,duration,maximum,quality)
+    if not good:
+        raise VideoError("VIDEO_QUALITY", "Không có khung đủ rõ và đủ chi tiết để ghép camera.")
+    buckets={}
+    for frame in good:
+        check();frame["reason"]="lower_quality_in_time_bin"
+        buckets.setdefault(frame["timeBin"],[]).append(frame)
+    selected=[]
+    for key in sorted(buckets):
+        frame=max(buckets[key],key=lambda item:item["sharpness"])
+        frame.update(selected=True,reason="selected");selected.append(frame)
+    if len(selected)<minimum:
+        raise VideoError("VIDEO_INSUFFICIENT_VIEWS", f"Chỉ chọn được {len(selected)} khung rõ và khác nhau; cần ít nhất {minimum}. Video có thể tĩnh, mờ hoặc thiếu chi tiết.")
+    if selected[-1]["sampleTimeSeconds"]-selected[0]["sampleTimeSeconds"] < duration*quality.min_timeline_fraction:
+        raise VideoError("VIDEO_POOR_COVERAGE", "Các khung rõ chỉ tập trung trong một đoạn ngắn của video.")
+    return selected,threshold
+
+
+def choose(candidates, duration, maximum=40, minimum=30, *, check=lambda: None, quality=VideoQuality()):
+    """Find a connected temporal path instead of getting stuck on one greedy choice.
+
+    At most one frame per time bin. Edges are bounded to three seconds, so this
+    remains small (<=360 candidates). Homography only measures 2D correspondence.
+    """
+    good, threshold = quality_candidates(candidates, duration, maximum, quality)
     # state[i][length] = (first time, sum sharpness, path indices, edge metrics).
     # Earliest start dominates coverage for a fixed endpoint and length.
     states = []
@@ -246,11 +286,12 @@ def extract(folder, *, settings=None, max_seconds=None, maximum=None, minimum=No
     cv2.setNumThreads(settings.threads)
     cv2.setRNGSeed(0)
     report = {"status": "processing", "stage": "extracting_video", "source": "video", "outputKind": "selected_frames",
+              "selectionMode": settings.video_selection,
               "candidateCount": 0, "selectedCount": 0, "provisionalSelectedCount": 0,
               "roi": "central 80% rectangle, not foreground segmentation", "sampleTimelineFps": settings.video_sample_fps,
               "reconstructionStatus": "not_run", "cameraRegistrationVerified": False, "fullOrbitVerified": False,
               "configuration": {key: getattr(settings, key) for key in ("max_video_frames", "min_video_frames", "max_side",
-                  "threads", "video_sample_fps", "min_video_seconds", "max_video_seconds", "video_timeout", "video_memory_mib")},
+                  "threads", "video_sample_fps", "min_video_seconds", "max_video_seconds", "video_timeout", "video_memory_mib", "video_selection")},
               "qualityThresholds": asdict(quality), "selected": [], "candidates": []}
     candidates = []
     temporary_images = None
@@ -309,7 +350,8 @@ def extract(folder, *, settings=None, max_seconds=None, maximum=None, minimum=No
         report["relativeSharpnessThreshold"] = max(quality.sharpness_floor, float(np.percentile(
             [p["sharpness"] for p in candidates], quality.sharpness_percentile)) * quality.sharpness_fraction)
         save(report_path, report)
-        selected, threshold = choose(candidates, duration, maximum=settings.max_video_frames,
+        selector=choose_timeline if settings.video_selection=="quality_timeline" else choose
+        selected, threshold = selector(candidates, duration, maximum=settings.max_video_frames,
                                      minimum=settings.min_video_frames, check=budget.check, quality=quality)
         temporary_images = folder / "images_tmp"
         temporary_images.mkdir()
@@ -332,7 +374,9 @@ def extract(folder, *, settings=None, max_seconds=None, maximum=None, minimum=No
         save(folder / "inputs.json", manifest)
         report.update(status="completed", stage="frames_ready", selectedCount=len(selected), selected=image_manifest,
                       relativeSharpnessThreshold=threshold, firstLastMatch=correspondence(selected[0], selected[-1]),
-                      warning="2D selection does not prove object-only matches, camera registration, full orbit or valid geometry.")
+                      warning=("Quality timeline does not verify connected 2D overlap. Native SfM registration is mandatory before dense reconstruction."
+                               if settings.video_selection=="quality_timeline" else
+                               "2D selection does not prove object-only matches, camera registration, full orbit or valid geometry."))
         return report
     except Exception as error:
         failure = error if isinstance(error, VideoError) else VideoError("INVALID_VIDEO", "Không đọc/chọn được khung hình; kiểm tra video và các log trên PC.")
@@ -355,13 +399,14 @@ def extract(folder, *, settings=None, max_seconds=None, maximum=None, minimum=No
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--folder", type=Path, required=True)
+    parser.add_argument("--selection",choices=["connected","quality_timeline"])
     for name, kind in (("max-seconds", int), ("min-seconds", float), ("max-frames", int), ("min-frames", int),
                        ("max-side", int), ("threads", int), ("sample-fps", int), ("timeout", float), ("memory-mib", int)):
         parser.add_argument("--" + name, type=kind)
     args = parser.parse_args()
     mapping = {"max_seconds": "max_video_seconds", "min_seconds": "min_video_seconds", "max_frames": "max_video_frames",
                "min_frames": "min_video_frames", "max_side": "max_side", "threads": "threads",
-               "sample_fps": "video_sample_fps", "timeout": "video_timeout", "memory_mib": "video_memory_mib"}
+               "sample_fps": "video_sample_fps", "timeout": "video_timeout", "memory_mib": "video_memory_mib", "selection":"video_selection"}
     try:
         settings = replace(Settings.from_env(), **{target: getattr(args, name) for name, target in mapping.items() if getattr(args, name) is not None})
         report = extract(args.folder, settings=settings)
@@ -370,6 +415,9 @@ def main():
     except (VideoError, ValueError) as error:
         print(f"{error.code if isinstance(error, VideoError) else 'VIDEO_CONFIGURATION'}: {error}", flush=True)
         return 1
+    except OSError:
+        print("VIDEO_STORAGE_ERROR: Cannot persist the preprocessing report on PC; original video is preserved.",flush=True)
+        return 74
 
 
 if __name__ == "__main__":

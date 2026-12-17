@@ -15,10 +15,12 @@ import sys
 import time
 
 import psutil
+from PIL import Image
 
 from probe import find_binary, tool_environment
-from support import ROOT, ResourceLimitError, execute, prepare_images, save_json
+from support import ROOT, ResourceLimitError, clone_database, execute, prepare_images, save_json, sha256
 from validate_glb import validate
+from mesh_quality import audit as audit_surface
 from backend.config import ReconstructionLimits, Settings
 from backend.processes import WorkerLock
 
@@ -43,9 +45,15 @@ def arguments():
     parser.add_argument("--min-available-mib", type=int, default=limits.minimum_available_mib)
     parser.add_argument("--step-timeout", type=float, default=limits.step_timeout_seconds)
     parser.add_argument("--total-timeout", type=float, default=settings.pipeline_timeout)
-    parser.add_argument("--matcher", choices=["exhaustive", "sequential"], default="exhaustive")
+    parser.add_argument("--matcher", choices=["exhaustive", "sequential"], default=settings.sfm_pairing)
+    parser.add_argument("--feature-matcher", choices=["sift", "sift_lightglue"], default=settings.feature_matcher)
     parser.add_argument("--camera-model", choices=["SIMPLE_RADIAL", "SIMPLE_PINHOLE", "PINHOLE", "OPENCV"], default="SIMPLE_RADIAL")
+    parser.add_argument("--guided-matching", action=argparse.BooleanOptionalAction, default=settings.guided_matching,
+                        help="Use geometric guided matching; retains the same sparse acceptance limits")
+    parser.add_argument("--reuse-sparse-run", type=Path, help="Read-only camera checkpoint of these exact images; quality gates are rechecked")
     args = parser.parse_args()
+    if args.feature_matcher == "sift_lightglue" and args.guided_matching:
+        parser.error("SIFT guided matching and LightGlue are separate profiles")
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", args.name):
         parser.error("--name must contain only letters, digits, underscores and hyphens (max 80)")
     if not 640 <= args.max_side <= 1600 or not 1 <= args.threads <= 8:
@@ -66,6 +74,45 @@ def reconstruction_limits(args):
     return ReconstructionLimits(memory_mib=args.memory_mib, minimum_available_mib=args.min_available_mib,
                                 step_timeout_seconds=args.step_timeout, min_registered_ratio=args.min_registered_ratio,
                                 min_sparse_points=args.min_sparse_points, max_reprojection_error=args.max_reprojection_error)
+
+
+def reuse_sparse_inputs(source, images, output, max_side):
+    source=source.resolve()
+    if images.resolve()!=source/'images' or output.resolve().is_relative_to(source):
+        raise ValueError('Sparse reuse requires the exact source images and a separate new output')
+    quality=json.loads((source/'sparse_quality.json').read_text(encoding='utf-8'))
+    prior=json.loads((source/'report.json').read_text(encoding='utf-8'))
+    if not quality.get('passed') or prior.get('status')=='processing':
+        raise ValueError('Source sparse checkpoint has not passed quality or is still active')
+    manifest=json.loads((source/'inputs.json').read_text(encoding='utf-8'))
+    entries=[item for item in manifest['images'] if 'prepared' in item]
+    if not 8<=len(entries)<=80 or len(entries)!=manifest['image_count']:
+        raise ValueError('Invalid sparse input count')
+    names=set()
+    for entry in entries:
+        name=entry['prepared']
+        if not re.fullmatch(r'[0-9]{4}\.jpg',name) or name in names:
+            raise ValueError('Invalid or duplicate prepared filename')
+        names.add(name)
+        path=images/name
+        if sha256(path)!=entry['prepared_sha256']:
+            raise ValueError('Image changed since sparse reconstruction')
+        with Image.open(path) as frame:
+            if max(frame.size)>max_side:raise ValueError('Sparse images exceed current resolution limit')
+    if {p.name for p in images.glob('*.jpg')}!=names:
+        raise ValueError('Sparse input set changed')
+    shutil.copytree(images,output/'images')
+    shutil.copytree(source/'sparse',output/'sparse')
+    clone_database(source/'database.db',output/'database.db')
+    save_json(output/'inputs.json',manifest)
+    if (source/'dataset_source.json').is_file():
+        shutil.copyfile(source/'dataset_source.json',output/'dataset_source.json')
+    save_json(output/'sparse_checkpoint_source.json',{
+        'run':str(source),'databaseSha256':sha256(source/'database.db'),
+        'sourceSfmConfiguration':prior.get('configuration',prior.get('change',{})),
+        'imageHashes':{item['prepared']:item['prepared_sha256'] for item in entries},
+        'note':'Reuses real camera poses only; no mesh/GLB copied. Sparse quality is rechecked before OpenMVS.'})
+    return manifest
 
 
 def sparse_quality(folder, registered, image_count, limits):
@@ -138,7 +185,8 @@ def reconstruct(args, folder, report):
     source_files = [p for p in args.images.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}]
     if not 8 <= len(source_files) <= 80:
         raise ValueError("Reconstruction requires 8..80 input frames; no implicit truncation")
-    inputs = prepare_images(args.images, folder / "images", args.max_side)
+    inputs = (reuse_sparse_inputs(args.reuse_sparse_run, args.images, folder, args.max_side)
+              if args.reuse_sparse_run else prepare_images(args.images, folder / "images", args.max_side))
     report["image_count"] = inputs["image_count"]
     if (args.images / "source.json").exists():
         shutil.copyfile(args.images / "source.json", folder / "dataset_source.json")
@@ -152,28 +200,40 @@ def reconstruct(args, folder, report):
         execute(name, [executable, *options], folder, environment, report,
                 timeout=min(limits.step_timeout_seconds, remaining), limits=limits)
 
-    feature_help = colmap_options(colmap, "feature_extractor", environment, folder)
-    matching_command = args.matcher + "_matcher"
-    matching_help = colmap_options(colmap, matching_command, environment, folder)
-    gpu_extract = select_flag(feature_help, "--FeatureExtraction.use_gpu", "--SiftExtraction.use_gpu")
-    threads_extract = select_flag(feature_help, "--FeatureExtraction.num_threads", "--SiftExtraction.num_threads")
-    gpu_match = select_flag(matching_help, "--FeatureMatching.use_gpu", "--SiftMatching.use_gpu")
-    threads_match = select_flag(matching_help, "--FeatureMatching.num_threads", "--SiftMatching.num_threads")
     database = folder / "database.db"
-    shared_camera = "1" if inputs["all_same_dimensions"] and inputs.get('all_same_camera_metadata', True) else "0"
-    run("01_features", colmap, "feature_extractor",
-        "--database_path", database, "--image_path", folder / "images",
-        "--ImageReader.camera_model", args.camera_model,
-        "--ImageReader.single_camera", shared_camera,
-        gpu_extract, "0", threads_extract, str(args.threads),
-        "--SiftExtraction.max_num_features", "4096")
-    run("02_matching", colmap, matching_command, "--database_path", database,
-        gpu_match, "0", threads_match, str(args.threads))
     sparse = folder / "sparse"
-    sparse.mkdir()
-    run("03_sparse", colmap, "mapper", "--database_path", database,
-        "--image_path", folder / "images", "--output_path", sparse,
-        "--Mapper.num_threads", str(args.threads))
+    if not args.reuse_sparse_run:
+        feature_help = colmap_options(colmap, "feature_extractor", environment, folder)
+        matching_command = args.matcher + "_matcher"
+        matching_help = colmap_options(colmap, matching_command, environment, folder)
+        gpu_extract = select_flag(feature_help, "--FeatureExtraction.use_gpu", "--SiftExtraction.use_gpu")
+        threads_extract = select_flag(feature_help, "--FeatureExtraction.num_threads", "--SiftExtraction.num_threads")
+        gpu_match = select_flag(matching_help, "--FeatureMatching.use_gpu", "--SiftMatching.use_gpu")
+        threads_match = select_flag(matching_help, "--FeatureMatching.num_threads", "--SiftMatching.num_threads")
+        guided_options = ([select_flag(matching_help, "--FeatureMatching.guided_matching", "--SiftMatching.guided_matching"), "1"]
+                          if args.guided_matching else [])
+        if args.feature_matcher == "sift_lightglue":
+            from diagnose_learned import verified_model
+            try:
+                model = verified_model("sift-lightglue.onnx")
+            except (ValueError, OSError) as error:
+                raise ResourceLimitError("FEATURE_MODEL_MISSING", str(error)) from None
+            guided_options = [select_flag(matching_help, "--FeatureMatching.type"), "SIFT_LIGHTGLUE",
+                              select_flag(matching_help, "--SiftMatching.lightglue_model_path"), model]
+            report["feature_matching"] = {"type": "SIFT_LIGHTGLUE", "model_sha256": sha256(model), "cpu": True}
+        shared_camera = "1" if inputs["all_same_dimensions"] and inputs.get('all_same_camera_metadata', True) else "0"
+        run("01_features", colmap, "feature_extractor",
+            "--database_path", database, "--image_path", folder / "images",
+            "--ImageReader.camera_model", args.camera_model,
+            "--ImageReader.single_camera", shared_camera,
+            gpu_extract, "0", threads_extract, str(args.threads),
+            "--SiftExtraction.max_num_features", "4096")
+        run("02_matching", colmap, matching_command, "--database_path", database,
+            gpu_match, "0", threads_match, str(args.threads), *guided_options)
+        sparse.mkdir()
+        run("03_sparse", colmap, "mapper", "--database_path", database,
+            "--image_path", folder / "images", "--output_path", sparse,
+            "--Mapper.num_threads", str(args.threads))
     candidates = []
     for model in sparse.iterdir():
         image_file = model / "images.bin"
@@ -227,6 +287,8 @@ def reconstruct(args, folder, report):
         raise ResourceLimitError("MODEL_TOO_LARGE", "GLB exceeds the Android library limit of 100 MiB")
     report["model"] = validate(folder / "model.glb", require_embedded=True)
     save_json(folder / "model_validation.json", report["model"])
+    report["surface_quality"] = audit_surface(folder / "model.glb")
+    save_json(folder / "surface_quality.json", report["surface_quality"])
     report["quality_review"] = "pending visual inspection; no claim of full coverage or metric scale"
 
 

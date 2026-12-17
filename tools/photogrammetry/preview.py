@@ -16,6 +16,7 @@ def main():
     parser.add_argument("model", type=Path)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--label", default="Kiểm tra mô hình dựng từ ảnh")
+    parser.add_argument("--estimated-surface", action="store_true", help="Display an explicit estimated-surface warning")
     args = parser.parse_args()
     model = args.model.resolve()
     if not model.is_file() or model.suffix.lower() != ".glb":
@@ -38,6 +39,9 @@ const viewer=document.querySelector('#viewer'), status=document.querySelector('#
 viewer.addEventListener('load',()=>{status.textContent='Đã tải mô hình và texture';document.body.dataset.modelLoaded='true';});
 viewer.addEventListener('error',event=>{status.textContent='Không tải được mô hình: '+event.detail.type;document.body.dataset.modelLoaded='false';});
 </script></html>"""
+    if args.estimated_surface:
+        page=page.replace('Chỉ xem các bề mặt thực sự được chụp.',
+            'Có bề mặt ước lượng từ hình bóng; phần khuất chưa được đo. Không có tỉ lệ chính xác để in 3D.')
     page = page.replace("LABEL", escape(args.label)).replace("MODEL", escape(model.name, quote=True))
     (model.parent / "preview.html").write_text(page, encoding="utf-8")
     server = ThreadingHTTPServer(("127.0.0.1", args.port), partial(SimpleHTTPRequestHandler, directory=str(model.parent)))

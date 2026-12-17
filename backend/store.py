@@ -70,12 +70,14 @@ class Store:
             if pending >= self.settings.max_pending:
                 raise QueueFull()
             config = {"max_side": self.settings.max_side, "threads": self.settings.threads,
+                      "guided_matching": self.settings.guided_matching,
+                      "feature_matcher": self.settings.feature_matcher, "sfm_pairing": self.settings.sfm_pairing,
                       "pipeline_mode": self.settings.pipeline_mode,
                       "pipeline_timeout": self.settings.pipeline_timeout,
                       "reconstruction": asdict(self.settings.reconstruction),
                       "video": {key: getattr(self.settings, key) for key in (
                           "max_video_seconds", "min_video_seconds", "max_video_frames", "min_video_frames",
-                          "video_sample_fps", "video_timeout", "video_memory_mib")}}
+                          "video_sample_fps", "video_timeout", "video_memory_mib", "video_selection")}}
             db.execute("INSERT INTO scans(id,status,name,image_count,created_at,configuration,request_id,request_hash,source) VALUES(?,?,?,?,?,?,?,?,?)",
                        (scan_id, "queued", name, count, utcnow(), json.dumps(config), request_id, request_hash, source))
         return scan_id

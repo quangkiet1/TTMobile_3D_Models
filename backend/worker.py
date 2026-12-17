@@ -51,6 +51,8 @@ def pipeline_command(settings, row):
                       ("min-sparse-points", "min_sparse_points"), ("max-reprojection-error", "max_reprojection_error")):
         command.extend(["--" + flag, str(limits[key])])
     command.extend(["--total-timeout", str(config.get("pipeline_timeout", settings.pipeline_timeout))])
+    command.append("--guided-matching" if config.get("guided_matching", settings.guided_matching) else "--no-guided-matching")
+    command.extend(["--feature-matcher", config.get("feature_matcher", "sift"), "--matcher", config.get("sfm_pairing", "exhaustive")])
     return command
 
 
@@ -121,6 +123,8 @@ class Worker:
                 config = json.loads(row["configuration"])
                 video_config = config.get("video", {})
                 def video_setting(key):
+                    if key == "video_selection":
+                        return video_config.get(key, "connected")
                     return video_config.get(key, getattr(self.settings, key))
                 command = [sys.executable, "-u", "-m", "backend.video", "--folder", str(folder),
                            "--max-seconds", str(video_setting("max_video_seconds")),
@@ -130,6 +134,7 @@ class Worker:
                            "--sample-fps", str(video_setting("video_sample_fps")),
                            "--timeout", str(video_setting("video_timeout")),
                            "--memory-mib", str(video_setting("video_memory_mib")),
+                           "--selection", video_setting("video_selection"),
                            "--threads", str(config["threads"]), "--max-side", str(config["max_side"])]
                 with (folder / "video.log").open("wb") as output:
                     process = subprocess.Popen(command, cwd=ROOT, stdout=output, stderr=subprocess.STDOUT,
@@ -153,7 +158,9 @@ class Worker:
                     except (OSError, ValueError):
                         video = {}
                     if process.returncode or video.get("status") != "completed":
-                        failure = video.get("error") or {"code": "INVALID_VIDEO", "message": "Không xử lý được video; xem video.log."}
+                        failure = ({"code":"VIDEO_STORAGE_ERROR","message":"Không lưu được báo cáo tiền xử lý trên PC; kiểm tra quyền ghi/dung lượng và video.log. Video gốc được giữ nguyên."}
+                                   if process.returncode==74 else video.get("error") or
+                                   {"code": "INVALID_VIDEO", "message": "Không xử lý được video; xem video.log."})
                         self.store.finish(scan_id, **failure)
                         return
                     count = video["selectedCount"]
@@ -197,6 +204,8 @@ class Worker:
                     return
             self.store.progress(scan_id, "validating_model", [])
             model = validate(folder / "work/model.glb", require_embedded=self.settings.video_only, require_texture=not mock)
+            if not mock and report.get("surface_quality"):
+                model["surfaceQuality"] = report["surface_quality"]
             if mock:
                 model.update({"mock": True, "notice": MOCK_NOTICE, "sample": "Cesium Box, CC BY 4.0"})
             temporary = folder / "model.glb.tmp"

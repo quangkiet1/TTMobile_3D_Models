@@ -4,6 +4,8 @@ import json
 
 def reconstruction_failure(report):
     code = report.get('error_code')
+    if code == 'FEATURE_MODEL_MISSING':
+        return {'code': code, 'message': 'PC thiếu mô hình LightGlue được kiểm hash. Kiểm tra thư mục .tools/feature-models; video gốc vẫn được giữ.'}
     if code == 'RECONSTRUCTION_BUSY':
         return {'code': code, 'message': 'PC đang dựng một mô hình khác. Giữ một worker thật và thử lại sau; video gốc được giữ nguyên.'}
     if code in {'SFM_NO_MODEL', 'SFM_QUALITY_FAILED', 'SFM_INVALID_MODEL'}:

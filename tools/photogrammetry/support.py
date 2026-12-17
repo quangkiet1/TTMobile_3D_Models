@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 import subprocess
+import sqlite3
 import sys
 import time
 
@@ -26,6 +27,14 @@ def save_json(path, data):
 def sha256(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def clone_database(source, destination):
+    if destination.exists():
+        raise FileExistsError("Refusing to overwrite an existing database")
+    with sqlite3.connect(source.resolve().as_uri() + '?mode=ro', uri=True) as original:
+        with sqlite3.connect(destination) as copied:
+            original.backup(copied)
 
 
 def camera_metadata(image):
