@@ -53,6 +53,7 @@ def pipeline_command(settings, row):
     command.extend(["--total-timeout", str(config.get("pipeline_timeout", settings.pipeline_timeout))])
     command.append("--guided-matching" if config.get("guided_matching", settings.guided_matching) else "--no-guided-matching")
     command.extend(["--feature-matcher", config.get("feature_matcher", "sift"), "--matcher", config.get("sfm_pairing", "exhaustive")])
+    command.extend(['--max-features',str(config.get('sift_max_features',4096))])
     return command
 
 

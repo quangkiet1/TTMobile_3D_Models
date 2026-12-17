@@ -14,6 +14,26 @@ import '../services/scan_library_bridge.dart';
 import '../services/scan_transfer_controller.dart';
 import '../services/storage/scan_transfer_store.dart';
 
+String videoStageLabel(String? stage) =>
+    const {
+      'extracting_video': 'Trích khung hình',
+      'analyzing_frames': 'Kiểm tra độ rõ và vùng chồng lấp',
+      'frames_ready': 'Đã chọn khung hình',
+      '01_features': 'Tìm đặc trưng ảnh',
+      '02_matching': 'Ghép các góc nhìn',
+      '03_sparse': 'Tính vị trí camera',
+      '04_sparse_export': 'Kiểm tra mô hình camera',
+      '05_undistort': 'Hiệu chỉnh ảnh',
+      '06_dense_camera_export': 'Chuẩn bị dữ liệu camera',
+      '07_import_mvs': 'Chuẩn bị dựng bề mặt',
+      '08_dense_cpu': 'Dựng đám mây điểm dày',
+      '09_mesh': 'Dựng lưới bề mặt',
+      '10_texture_glb': 'Phủ màu và texture',
+      '11_embed_textures': 'Đóng gói GLB',
+      '12_orient': 'Đặt hướng mô hình',
+    }[stage] ??
+    'Đang chuẩn bị xử lý';
+
 class VideoScanScreen extends StatefulWidget {
   const VideoScanScreen({
     super.key,
@@ -45,7 +65,8 @@ class _VideoScanScreenState extends State<VideoScanScreen>
       _picking = false,
       _checking = false,
       _saving = false,
-      _submitting = false;
+      _submitting = false,
+      _viewerOpened = false;
 
   @override
   void initState() {
@@ -59,7 +80,7 @@ class _VideoScanScreenState extends State<VideoScanScreen>
             directoryName: 'video_scan_transfer',
           ),
           apiFactory: (address) =>
-              ScanApi(address, localOnly: true, requiredMode: 'mock'),
+              ScanApi(address, localOnly: true, requiredMode: 'real'),
           autoDownloadVideo: true,
           allowLanHttp: true,
         );
@@ -98,7 +119,7 @@ class _VideoScanScreenState extends State<VideoScanScreen>
     final request = transfer.request;
     if (mounted &&
         request?.modelFile != null &&
-        request?.scan?.status == ScanStatus.completed &&
+        request?.scan?.canDownloadModel == true &&
         !_saving &&
         _saveAttempt != request!.scan!.id) {
       unawaited(_saveToLibrary());
@@ -143,8 +164,8 @@ class _VideoScanScreenState extends State<VideoScanScreen>
       if (mounted) {
         setState(
           () => _connectionMessage = worker
-              ? 'Đã kết nối server MOCK và lưu địa chỉ PC.'
-              : 'Đã kết nối server MOCK. Worker chưa chạy; video sẽ chờ trong hàng đợi.',
+              ? 'Đã kết nối backend dựng thật và lưu địa chỉ PC.'
+              : 'Đã kết nối backend dựng thật. Worker chưa chạy; video sẽ chờ trong hàng đợi.',
         );
       }
     } catch (error) {
@@ -184,6 +205,7 @@ class _VideoScanScreenState extends State<VideoScanScreen>
         _video = video;
         _saved = null;
         _saveAttempt = null;
+        _viewerOpened = false;
         _error = null;
       });
     }
@@ -238,6 +260,7 @@ class _VideoScanScreenState extends State<VideoScanScreen>
       setState(() {
         _saved = null;
         _saveAttempt = null;
+        _viewerOpened = false;
         _error = null;
       });
       await transfer.startVideo(
@@ -284,9 +307,51 @@ class _VideoScanScreenState extends State<VideoScanScreen>
         setState(() {
           _saved = null;
           _saveAttempt = null;
+          _viewerOpened = false;
         });
       }
     }
+  }
+
+  Future<void> _receiveExisting() async {
+    final video = _video;
+    if (video == null || _submitting) return;
+    setState(() => _submitting = true);
+    try {
+      if (transfer.request != null) await transfer.clearCurrent();
+      if (!mounted) return;
+      setState(() {
+        _saved = null;
+        _saveAttempt = null;
+        _viewerOpened = false;
+        _error = null;
+      });
+      await transfer.receiveExistingVideo(
+        video.path,
+        _name.text,
+        displayName: video.displayName,
+        durationMilliseconds: video.durationMilliseconds,
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'Chưa khôi phục được phiên trên PC. Kiểm tra kết nối và dung lượng rồi thử lại.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _openModel() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            LibraryViewerScreen(model: _saved!, store: widget.library),
+      ),
+    );
+    if (mounted) setState(() => _viewerOpened = true);
   }
 
   @override
@@ -319,14 +384,16 @@ class _VideoScanScreenState extends State<VideoScanScreen>
       final pending = transfer.hasPending;
       final video = request?.video ?? _video;
       return Scaffold(
-        appBar: AppBar(title: const Text('Video → PC LAN · MOCK')),
+        appBar: AppBar(title: const Text('Dựng 3D từ video · PC LAN')),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const Text(
-                'MOCK — mô hình mẫu kiểm thử truyền nhận, không phải kết quả scan 3D.',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              Text(
+                scan?.isMock == true
+                    ? 'MOCK — phiên kiểm thử cũ, không phải kết quả scan 3D. Chọn Nhận kết quả video đã gửi để tìm phiên dựng thật.'
+                    : 'PC dựng hình từ video bằng CPU. Chất lượng phụ thuộc độ rõ, vùng chồng lấp và góc quay; không dùng GLB mẫu khi dựng lỗi.',
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
               Row(
@@ -401,16 +468,27 @@ class _VideoScanScreenState extends State<VideoScanScreen>
                         _video == null
                     ? null
                     : _submit,
-                child: const Text('Gửi video (MOCK)'),
+                child: const Text('Gửi video để dựng 3D'),
+              ),
+              OutlinedButton(
+                onPressed:
+                    busy || pending || !transfer.configured || _video == null
+                    ? null
+                    : _receiveExisting,
+                child: const Text('Nhận kết quả video đã gửi'),
               ),
               if (scan != null) ...[
                 SelectableText('Job: ${scan.id}'),
                 Text(switch (scan.status) {
                   ScanStatus.queued => 'Đang chờ worker trên PC',
                   ScanStatus.processing =>
-                    'PC đang xử lý: ${scan.stage ?? 'đang bắt đầu'}',
+                    scan.awaitingViewer
+                        ? 'GLB đã dựng · chờ bạn mở và đánh giá'
+                        : 'PC đang xử lý: ${videoStageLabel(scan.stage)}',
                   ScanStatus.completed =>
-                    'Job MOCK hoàn tất · GLB mẫu, không phải scan',
+                    scan.isMock
+                        ? 'Job MOCK cũ · GLB mẫu, không phải scan'
+                        : 'Đã mở và nghiệm thu mô hình trên điện thoại',
                   ScanStatus.failed =>
                     'Job thất bại · không có mô hình kết quả',
                 }),
@@ -424,7 +502,7 @@ class _VideoScanScreenState extends State<VideoScanScreen>
                   ),
               ],
               if (transfer.phase == TransferPhase.downloading) ...[
-                const Text('Đang tải GLB mẫu MOCK về điện thoại'),
+                const Text('Đang tải GLB về điện thoại'),
                 LinearProgressIndicator(value: transfer.downloadProgress),
                 if (transfer.downloadProgress != null)
                   Text(
@@ -432,10 +510,11 @@ class _VideoScanScreenState extends State<VideoScanScreen>
                   ),
               ],
               if (scan?.status == ScanStatus.queued ||
-                  scan?.status == ScanStatus.processing)
+                  (scan?.status == ScanStatus.processing &&
+                      scan?.awaitingViewer != true))
                 const LinearProgressIndicator(),
               if (busy) const LinearProgressIndicator(),
-              if (_saving) const Text('Đang lưu GLB mẫu MOCK vào thư viện…'),
+              if (_saving) const Text('Đang lưu GLB vào thư viện…'),
               if (_error != null) Text(_error!),
               if (transfer.message != null) Text(transfer.message!),
               if (request != null &&
@@ -445,11 +524,10 @@ class _VideoScanScreenState extends State<VideoScanScreen>
                   onPressed: busy ? null : transfer.retry,
                   child: const Text('Kết nối lại job hiện tại'),
                 ),
-              if (scan?.status == ScanStatus.completed &&
-                  request?.modelFile == null)
+              if (scan?.canDownloadModel == true && request?.modelFile == null)
                 OutlinedButton(
                   onPressed: busy ? null : transfer.download,
-                  child: const Text('Tải lại GLB mẫu MOCK'),
+                  child: const Text('Tải lại GLB'),
                 ),
               if (request?.modelFile != null && _saved == null)
                 OutlinedButton(
@@ -457,21 +535,51 @@ class _VideoScanScreenState extends State<VideoScanScreen>
                   child: const Text('Thử lưu vào thư viện'),
                 ),
               if (_saved != null) ...[
-                const Text(
-                  'Đã lưu GLB mẫu MOCK vào thư viện. Có thể xem khi tắt Internet.',
+                Text(
+                  scan?.isMock == true
+                      ? 'Đã lưu GLB mẫu MOCK cũ.'
+                      : 'Đã lưu GLB vào thư viện. Có thể xem khi tắt Internet.',
                 ),
                 FilledButton(
-                  onPressed: () => Navigator.push<void>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => LibraryViewerScreen(
-                        model: _saved!,
-                        store: widget.library,
-                      ),
-                    ),
+                  onPressed: _openModel,
+                  child: Text(
+                    scan?.isMock == true
+                        ? 'Mở GLB mẫu MOCK cũ'
+                        : 'Mở mô hình 3D',
                   ),
-                  child: const Text('Mở GLB mẫu MOCK'),
                 ),
+                if (scan?.awaitingViewer == true && _viewerOpened) ...[
+                  const Text(
+                    'Sau khi xem, xác nhận đúng tình trạng mô hình. Mở được chưa có nghĩa hình dạng đã đạt.',
+                  ),
+                  FilledButton(
+                    onPressed: busy
+                        ? null
+                        : () => transfer.reviewCurrent(
+                            loaded: true,
+                            accepted: true,
+                          ),
+                    child: const Text('Đã mở được và chấp nhận mô hình'),
+                  ),
+                  OutlinedButton(
+                    onPressed: busy
+                        ? null
+                        : () => transfer.reviewCurrent(
+                            loaded: true,
+                            accepted: false,
+                          ),
+                    child: const Text('Đã mở nhưng hình chưa đạt'),
+                  ),
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => transfer.reviewCurrent(
+                            loaded: false,
+                            accepted: false,
+                          ),
+                    child: const Text('Không mở được mô hình'),
+                  ),
+                ],
               ],
               if (request != null)
                 TextButton(

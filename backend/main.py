@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 import json
 import hashlib
 import logging
+import re
 import sqlite3
 from threading import Lock
 from typing import Annotated, Literal
@@ -47,6 +48,7 @@ class ScanView(BaseModel):
     pipelineMode: Literal["mock", "real"]
     mock: bool
     notice: str | None
+    inputVideoSha256: str | None = None
 
 
 def view(row, folder=None):
@@ -57,10 +59,18 @@ def view(row, folder=None):
     if model:
         model["url"] = f"/scans/{row['id']}/model"
     mode = json.loads(row["configuration"]).get("pipeline_mode", "real")
+    video_hash = None
+    if folder is not None and row.get('source') == 'video':
+        try:
+            candidate = json.loads((folder/'inputs.json').read_text(encoding='utf-8')).get('video',{}).get('sha256')
+            if isinstance(candidate,str) and re.fullmatch('[a-f0-9]{64}',candidate):video_hash=candidate
+        except (OSError, ValueError, AttributeError):
+            pass
     return ScanView(scanId=row["id"], name=row["name"], status=row["status"], imageCount=row["image_count"], source=row.get("source", "photos"),
                     createdAt=row["created_at"], startedAt=row["started_at"], finishedAt=row["finished_at"],
                     stage=row["stage"], progress=row.get("progress"), error=error, model=model,
-                    pipelineMode=mode, mock=mode == "mock", notice=MOCK_NOTICE if mode == "mock" else None)
+                    pipelineMode=mode, mock=mode == "mock", notice=MOCK_NOTICE if mode == "mock" else None,
+                    inputVideoSha256=video_hash)
 
 
 def create_app(settings=None):
@@ -96,6 +106,7 @@ def create_app(settings=None):
                 "pipelineMode": settings.pipeline_mode, "mock": settings.pipeline_mode == "mock",
                 "notice": MOCK_NOTICE if settings.pipeline_mode == "mock" else None,
                 **app.state.store.health(), "capabilities": {"idempotency": True, "requestLookup": True, "video": True,
+                                                              "videoLookup": True, "viewerReview": settings.pipeline_mode=='real' and settings.video_only,
                                                               "photos": not settings.video_only, "meshy": settings.meshy_enabled},
                 "limits": {"minPhotos": settings.min_photos, "maxPhotos": settings.max_photos,
                            "maxFileBytes": settings.max_file_bytes, "maxBatchBytes": settings.max_batch_bytes,
@@ -168,6 +179,16 @@ def create_app(settings=None):
         if not row:
             raise HTTPException(404, detail={"code": "REQUEST_NOT_FOUND", "message": "Chưa tìm thấy tác vụ của mã yêu cầu này."})
         return view(row, settings.scan_dir(row["id"]))
+
+    @app.get("/scans/by-video/{video_hash}", response_model=ScanView)
+    def by_video(video_hash: str):
+        if not re.fullmatch('[a-f0-9]{64}',video_hash):
+            raise HTTPException(422,detail={"code":"INVALID_VIDEO_HASH","message":"Mã video không hợp lệ."})
+        for row in app.state.store.recent_videos():
+            result=view(row,settings.scan_dir(row['id']))
+            if result.pipelineMode==settings.pipeline_mode and result.inputVideoSha256==video_hash:
+                return result
+        raise HTTPException(404,detail={"code":"SCAN_NOT_FOUND","message":"Chưa có phiên cho video này trong 100 phiên gần nhất trên PC."})
 
     @app.get("/scans/{scan_id}", response_model=ScanView)
     def get_scan(scan_id: UUID):

@@ -47,6 +47,7 @@ def arguments():
     parser.add_argument("--total-timeout", type=float, default=settings.pipeline_timeout)
     parser.add_argument("--matcher", choices=["exhaustive", "sequential"], default=settings.sfm_pairing)
     parser.add_argument("--feature-matcher", choices=["sift", "sift_lightglue"], default=settings.feature_matcher)
+    parser.add_argument('--max-features',type=int,default=settings.sift_max_features)
     parser.add_argument("--camera-model", choices=["SIMPLE_RADIAL", "SIMPLE_PINHOLE", "PINHOLE", "OPENCV"], default="SIMPLE_RADIAL")
     parser.add_argument("--guided-matching", action=argparse.BooleanOptionalAction, default=settings.guided_matching,
                         help="Use geometric guided matching; retains the same sparse acceptance limits")
@@ -54,6 +55,8 @@ def arguments():
     args = parser.parse_args()
     if args.feature_matcher == "sift_lightglue" and args.guided_matching:
         parser.error("SIFT guided matching and LightGlue are separate profiles")
+    if not 256 <= args.max_features <= 4096:
+        parser.error('Feature limit must be 256..4096')
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", args.name):
         parser.error("--name must contain only letters, digits, underscores and hyphens (max 80)")
     if not 640 <= args.max_side <= 1600 or not 1 <= args.threads <= 8:
@@ -227,7 +230,7 @@ def reconstruct(args, folder, report):
             "--ImageReader.camera_model", args.camera_model,
             "--ImageReader.single_camera", shared_camera,
             gpu_extract, "0", threads_extract, str(args.threads),
-            "--SiftExtraction.max_num_features", "4096")
+            "--SiftExtraction.max_num_features", str(args.max_features))
         run("02_matching", colmap, matching_command, "--database_path", database,
             gpu_match, "0", threads_match, str(args.threads), *guided_options)
         sparse.mkdir()

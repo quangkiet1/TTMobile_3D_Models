@@ -46,8 +46,10 @@ class ScanApi {
 
   void _checkMode(Map<String, dynamic>? json) {
     if (requiredMode != null && json?['pipelineMode'] != requiredMode) {
-      throw const ScanApiException(
-        'Mốc 2 chỉ nhận server MOCK. Đặt SCAN_PIPELINE_MODE=mock trên PC.',
+      throw ScanApiException(
+        requiredMode == 'real'
+            ? 'Máy chủ đang ở chế độ MOCK. Kết nối backend real để dựng từ video; không dùng GLB mẫu.'
+            : 'Màn kiểm thử này chỉ nhận server MOCK.',
       );
     }
   }
@@ -150,6 +152,29 @@ class ScanApi {
       );
     }
   });
+
+  Future<ServerScan?> findVideo(String sha, {CancelToken? cancelToken}) async {
+    if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(sha)) {
+      throw const FormatException('Invalid video SHA-256');
+    }
+    try {
+      return await _call(() async {
+        final response = await client.get<Map<String, dynamic>>(
+          '/scans/by-video/$sha',
+          cancelToken: cancelToken,
+        );
+        _checkMode(response.data);
+        final scan = ServerScan.fromJson(response.data!);
+        if (scan.source != 'video' || scan.inputVideoSha256 != sha) {
+          throw const FormatException('Video result does not match selection');
+        }
+        return scan;
+      });
+    } on ScanApiException catch (error) {
+      if (error.status == 404) return null;
+      rethrow;
+    }
+  }
 
   Future<void> checkMeshy({CancelToken? cancelToken}) => _call(() async {
     final response = await client.get<Map<String, dynamic>>(
@@ -263,6 +288,33 @@ class ScanApi {
         onProgress(received, scan.model!.bytes);
       },
     );
+  });
+
+  Future<ServerScan> reviewViewer(
+    ServerScan scan, {
+    required bool loaded,
+    required bool accepted,
+    CancelToken? cancelToken,
+  }) => _call(() async {
+    if (!scan.awaitingViewer || (accepted && !loaded)) {
+      throw const ScanApiException('Mô hình chưa chờ xác nhận hiển thị.');
+    }
+    final response = await client.post<Map<String, dynamic>>(
+      '/scans/${scan.id}/viewer-review',
+      data: {
+        'sha256': scan.model!.sha256,
+        'loaded': loaded,
+        'accepted': accepted,
+        'renderer': 'android-model-viewer',
+      },
+      cancelToken: cancelToken,
+    );
+    _checkMode(response.data);
+    final reviewed = ServerScan.fromJson(response.data!);
+    if (reviewed.id != scan.id) {
+      throw const FormatException('Wrong review scan ID');
+    }
+    return reviewed;
   });
 
   void close() => client.close(force: true);

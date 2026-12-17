@@ -61,7 +61,8 @@ def test_runtime_defaults_are_video_only_mock_with_no_cloud(client, monkeypatch)
     assert config.data_dir == ROOT / "local_data/video_scan_mock"
     result = client.get("/health").json()
     assert result["mock"] and result["notice"] == MOCK_NOTICE and result["pipelineMode"] == "mock"
-    assert result["capabilities"] == {"idempotency": True, "requestLookup": True, "video": True, "photos": False, "meshy": False}
+    assert result["capabilities"] == {"idempotency": True, "requestLookup": True, "video": True,
+                                      "photos": False, "meshy": False, "videoLookup": True, "viewerReview": False}
     paths = client.get("/openapi.json").json()["paths"]
     assert "/scans" not in paths and "/scans/meshy" not in paths and "/jobs" not in paths
     assert client.post("/scans").status_code == 404

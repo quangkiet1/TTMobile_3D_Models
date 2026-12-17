@@ -125,8 +125,7 @@ class ScanTransferController extends ChangeNotifier {
           message = 'Có lần gửi chưa xác nhận. Bấm thử lại để kiểm tra job trước khi gửi lại dữ liệu.';
         } else {
           _applyPhase(scan);
-          if (scan.status == ScanStatus.completed &&
-              request!.modelFile != null) {
+          if (scan.canDownloadModel && request!.modelFile != null) {
             try {
               final root = await store.directory();
               await checkDownloadedModel(
@@ -298,6 +297,51 @@ class ScanTransferController extends ChangeNotifier {
     });
   }
 
+  Future<void> receiveExistingVideo(
+    String path,
+    String name, {
+    String? displayName,
+    int? durationMilliseconds,
+  }) async {
+    if (busy || hasPending || !storageReady || !configured) return;
+    await _action(() async {
+      phase = TransferPhase.checking;
+      _api?.close();
+      _api = _apiFactory(baseUrl);
+      await _api!.check(cancelToken: _cancel);
+      final video = await store.importVideo(
+        path,
+        displayName: displayName,
+        durationMilliseconds: durationMilliseconds,
+      );
+      final scan = await _api!.findVideo(video.sha256, cancelToken: _cancel);
+      if (scan == null) {
+        await File(video.path).delete();
+        phase = TransferPhase.idle;
+        message = 'Chưa có phiên dựng cho video này trên PC. Bấm Gửi video để tạo phiên mới.';
+        return;
+      }
+      if (scan.source != 'video' ||
+          scan.isMock ||
+          scan.inputVideoSha256 != video.sha256) {
+        await File(video.path).delete();
+        throw const ScanApiException(
+          'Kết quả PC không khớp video đã chọn hoặc vẫn là MOCK.',
+        );
+      }
+      request = ScanRequest(
+        requestId: newRequestId(),
+        baseUrl: baseUrl,
+        name: name.trim().isEmpty ? 'Vật thể từ video' : name.trim(),
+        batch: PhotoBatch.empty(),
+        video: video,
+      );
+      await store.save(request);
+      _watchFrom = DateTime.now();
+      await _accept(scan);
+    });
+  }
+
   Future<void> _accept(ServerScan scan) async {
     final pending = request!;
     if (scan.source != pending.source ||
@@ -312,13 +356,21 @@ class ScanTransferController extends ChangeNotifier {
     _applyPhase(scan);
     _notify();
     if ((pending.useMeshy || (autoDownloadVideo && pending.video != null)) &&
-        scan.status == ScanStatus.completed &&
+        scan.canDownloadModel &&
         pending.modelFile == null) {
       await _downloadCurrent();
+    } else if (scan.canDownloadModel && pending.modelFile != null) {
+      phase = TransferPhase.completed;
     }
   }
 
   void _applyPhase(ServerScan scan) {
+    if (scan.awaitingViewer) {
+      phase = TransferPhase.ready;
+      message =
+          'PC đã dựng GLB. Cần mở và đánh giá mô hình trước khi nghiệm thu.';
+      return;
+    }
     phase = switch (scan.status) {
       ScanStatus.queued || ScanStatus.processing => TransferPhase.watching,
       ScanStatus.completed => TransferPhase.ready,
@@ -365,8 +417,28 @@ class ScanTransferController extends ChangeNotifier {
   }
 
   Future<void> download() async {
-    if (busy || request?.scan?.status != ScanStatus.completed) return;
+    if (busy || request?.scan?.canDownloadModel != true) return;
     await _action(_downloadCurrent);
+  }
+
+  Future<void> reviewCurrent({
+    required bool loaded,
+    required bool accepted,
+  }) async {
+    if (busy ||
+        request?.scan?.awaitingViewer != true ||
+        request?.modelFile == null) {
+      return;
+    }
+    await _action(() async {
+      final reviewed = await _api!.reviewViewer(
+        request!.scan!,
+        loaded: loaded,
+        accepted: accepted,
+        cancelToken: _cancel,
+      );
+      await _accept(reviewed);
+    });
   }
 
   Future<void> _downloadCurrent() async {

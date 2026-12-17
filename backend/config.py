@@ -82,6 +82,7 @@ class Settings:
     threads: int = 2
     guided_matching: bool = False
     feature_matcher: str = "sift"
+    sift_max_features: int = 4096
     sfm_pairing: str = "exhaustive"
     video_selection: str = "connected"
     reconstruction: ReconstructionLimits = field(default_factory=ReconstructionLimits)
@@ -94,6 +95,8 @@ class Settings:
         return bool(not self.video_only and self.pipeline_mode == "real" and self.meshy_key and self.meshy_allow_credits)
 
     def __post_init__(self):
+        if not 256 <= self.sift_max_features <= 4096:
+            raise ValueError('SIFT features must be 256..4096')
         if self.feature_matcher not in {"sift", "sift_lightglue"} or self.sfm_pairing not in {"exhaustive", "sequential"}:
             raise ValueError("Unsupported CPU feature matcher or pairing")
         if self.video_selection not in {"connected", "quality_timeline"}:
@@ -134,6 +137,7 @@ class Settings:
             threads=int(os.environ.get("SCAN_THREADS", "2")),
             guided_matching=os.environ.get("SCAN_GUIDED_MATCHING", "0") == "1",
             feature_matcher=os.environ.get("SCAN_FEATURE_MATCHER", "sift"),
+            sift_max_features=int(os.environ.get('SCAN_SIFT_MAX_FEATURES','4096')),
             sfm_pairing=os.environ.get("SCAN_SFM_PAIRING", "exhaustive"),
             video_selection=os.environ.get("SCAN_VIDEO_SELECTION", "connected"),
             reconstruction=ReconstructionLimits.from_env(),

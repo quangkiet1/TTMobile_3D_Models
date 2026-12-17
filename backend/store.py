@@ -72,6 +72,7 @@ class Store:
             config = {"max_side": self.settings.max_side, "threads": self.settings.threads,
                       "guided_matching": self.settings.guided_matching,
                       "feature_matcher": self.settings.feature_matcher, "sfm_pairing": self.settings.sfm_pairing,
+                      "sift_max_features": self.settings.sift_max_features,
                       "pipeline_mode": self.settings.pipeline_mode,
                       "pipeline_timeout": self.settings.pipeline_timeout,
                       "reconstruction": asdict(self.settings.reconstruction),
@@ -86,6 +87,11 @@ class Store:
         with self.connection() as db:
             row = db.execute("SELECT * FROM scans WHERE request_id=?", (request_id,)).fetchone()
         return dict(row) if row else None
+
+    def recent_videos(self):
+        with self.connection() as db:
+            rows = db.execute("SELECT * FROM scans WHERE source='video' ORDER BY created_at DESC LIMIT 100").fetchall()
+        return [dict(row) for row in rows]
 
     def get(self, scan_id):
         with self.connection() as db:

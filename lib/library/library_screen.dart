@@ -159,7 +159,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       title: const Text('Thư viện 3D'),
       actions: [
         IconButton(
-          tooltip: 'Scan từ video (MOCK)',
+          tooltip: 'Dựng 3D từ video',
           onPressed: _busy
               ? null
               : () async {

@@ -43,7 +43,7 @@ bool validScanImageCount(String source, int count) => switch (source) {
   meshySource => count >= 1 && count <= meshyMaxPhotos,
   'photos' =>
     count >= PhotoLimits.minPhotos && count <= PhotoLimits.maxStoredPhotos,
-  'video' => count >= 0 && count <= PhotoLimits.maxStoredPhotos,
+  'video' => count >= 0 && count <= 80,
   _ => false,
 };
 
@@ -92,6 +92,7 @@ class ServerScan {
           ? null
           : DateTime.parse(json['finishedAt'] as String).toUtc(),
       stage = json['stage'] as String?,
+      inputVideoSha256 = json['inputVideoSha256'] as String?,
       progress = json['progress'] as int?,
       errorCode = json['error'] == null
           ? null
@@ -105,6 +106,8 @@ class ServerScan {
               Map<String, dynamic>.from(json['model'] as Map),
             ) {
     if (!validScanId(id) ||
+        (inputVideoSha256 != null &&
+            !RegExp(r'^[a-f0-9]{64}$').hasMatch(inputVideoSha256!)) ||
         !validScanImageCount(source, imageCount) ||
         (progress != null && (progress! < 0 || progress! > 100)) ||
         (source == 'video' &&
@@ -124,10 +127,20 @@ class ServerScan {
   final DateTime? createdAt;
   final DateTime? finishedAt;
   final String? stage;
+  final String? inputVideoSha256;
   final int? progress;
   final String? error;
   final String? errorCode;
   final ModelResult? model;
+  bool get awaitingViewer =>
+      source == 'video' &&
+      !isMock &&
+      status == ScanStatus.processing &&
+      stage == 'awaiting_viewer' &&
+      imageCount >= 12 &&
+      model != null;
+  bool get canDownloadModel =>
+      model != null && (status == ScanStatus.completed || awaitingViewer);
   bool get terminal =>
       status == ScanStatus.completed || status == ScanStatus.failed;
   Map<String, Object?> toJson() => {
@@ -140,6 +153,7 @@ class ServerScan {
     'createdAt': createdAt?.toIso8601String(),
     'finishedAt': finishedAt?.toIso8601String(),
     'stage': stage,
+    'inputVideoSha256': inputVideoSha256,
     'progress': progress,
     'error': error == null ? null : {'code': errorCode, 'message': error},
     'model': model?.toJson(),

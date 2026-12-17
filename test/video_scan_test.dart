@@ -204,7 +204,7 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 30));
       }
-    expect(find.widgetWithText(TextField, 'Old job'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Old job'), findsOneWidget);
       await tester.ensureVisible(find.text('Chọn video'));
       await tester.tap(find.text('Chọn video'));
       for (var i = 0; i < 100; i++) {
@@ -331,7 +331,7 @@ void main() {
   });
 
   testWidgets(
-    'video-only screen displays duration, name, size and MOCK notice on a small display',
+    'video-only screen displays duration, name, size and real pipeline notice on a small display',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
@@ -363,7 +363,10 @@ void main() {
       }
       expect(find.textContaining('synthetic.mp4'), findsOneWidget);
       expect(find.textContaining('2.0 giây'), findsOneWidget);
-      expect(find.textContaining('không phải kết quả scan 3D'), findsOneWidget);
+      expect(
+        find.textContaining('không dùng GLB mẫu khi dựng lỗi'),
+        findsOneWidget,
+      );
       expect(find.text('Chọn ảnh'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

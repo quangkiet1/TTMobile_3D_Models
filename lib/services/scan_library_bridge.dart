@@ -11,7 +11,7 @@ class ScanLibraryBridge {
   Future<LibraryModel> save(ScanRequest request) async {
     final scan = request.scan;
     if (request.source != 'video' ||
-        scan?.status != ScanStatus.completed ||
+        scan?.canDownloadModel != true ||
         request.modelFile == null ||
         scan!.model!.bytes > maxModelBytes) {
       throw const FormatException(
